@@ -1283,6 +1283,63 @@
     html.layout-mobile .hdr-actions { gap: 4px; }
   }
 
+
+  /* ---- Ajuste fino (mini panel −/+) ---- */
+  .tune { flex: none; border-bottom: 1px solid var(--line); background: var(--bg2); padding: 5px 8px 6px; display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+  .tune[hidden] { display: none; }
+  .tune-head { display: flex; align-items: center; gap: 6px; min-width: 0; }
+  .tune-line { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 12px/1.3 ui-monospace, Menlo, Consolas, monospace; color: var(--muted); }
+  .tune-line b { color: var(--text); font-weight: 650; }
+  .tune-steps { display: flex; flex: none; border: 1px solid var(--line); border-radius: 7px; overflow: hidden; }
+  .tune-steps button { border: 0; background: transparent; color: var(--muted); font: 12px/1 system-ui, sans-serif; padding: 0 7px; min-height: 28px; min-width: 30px; cursor: pointer; touch-action: manipulation; }
+  .tune-steps button + button { border-left: 1px solid var(--line); }
+  .tune-steps button.on { background: var(--accent); color: #fff; }
+  .tune-ico { flex: none; min-width: 30px; min-height: 28px; padding: 0 6px; font-size: 14px; }
+  .tune-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(156px, 1fr)); gap: 5px 8px; min-width: 0; }
+  .tune-empty { font-size: 12px; color: var(--muted); padding: 4px 2px; }
+  .tf { display: flex; align-items: stretch; min-width: 0; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--ed-bg, var(--bg)); }
+  .tf-l { flex: none; width: 24px; display: flex; align-items: center; justify-content: center; font: 700 13px/1 ui-monospace, Menlo, Consolas, monospace; color: var(--accent); cursor: ew-resize; touch-action: none; user-select: none; -webkit-user-select: none; border-right: 1px solid var(--line); }
+  .tf-l.drag { background: var(--accent); color: #fff; }
+  .tf button { flex: none; width: 34px; min-height: 30px; border: 0; background: transparent; color: var(--text); font: 600 17px/1 system-ui, sans-serif; cursor: pointer; touch-action: manipulation; }
+  .tf button:active { background: rgba(59,158,255,.25); }
+  .tf input { flex: 1 1 auto; min-width: 0; width: 40px; border: 0; border-left: 1px solid var(--line); border-right: 1px solid var(--line); background: transparent; color: var(--text); font: 14px/1 ui-monospace, Menlo, Consolas, monospace; text-align: center; padding: 0 2px; }
+  .tf input:focus { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .tf.changed input { color: #f5b942; }
+  #btnTune[aria-pressed="true"], #tuneFollow[aria-pressed="true"] { background: var(--accent); color: #fff; border-color: var(--accent); }
+  html.layout-mobile .tune-steps button { min-height: 34px; min-width: 34px; font-size: 13px; }
+  html.layout-mobile .tune-ico { min-height: 34px; min-width: 36px; }
+  html.layout-mobile .tf button { width: 40px; min-height: 38px; font-size: 19px; }
+  html.layout-mobile .tf input { font-size: 16px; }
+  html.layout-mobile .tune-fields { grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); }
+  .tf input { min-width: 62px; }
+  @media (orientation: landscape) and (max-height: 500px) {
+    html.layout-mobile .tune { padding: 3px 6px 4px; gap: 3px; }
+    html.layout-mobile .tune-fields { grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 3px 6px; }
+    html.layout-mobile .app.mob-editor .edbar { min-height: 0; padding-top: 3px; padding-bottom: 3px; }
+    html.layout-mobile .app.mob-editor .edbar .btn, html.layout-mobile .app.mob-editor .edbar label.chk { min-height: 34px; padding-top: 4px; padding-bottom: 4px; }
+    html.layout-mobile .tf button { width: 34px; min-height: 32px; }
+    html.layout-mobile .tune-steps button { min-height: 30px; min-width: 30px; }
+    html.layout-mobile .tune-ico { min-height: 30px; }
+  }
+  .plot-hold { position: absolute; left: 50%; transform: translateX(-50%); top: 96px; z-index: 6; pointer-events: none; background: rgba(245,185,66,.16); border: 1px dashed #f5b942; color: #f5b942; font: 12px/1.3 system-ui, sans-serif; padding: 3px 9px; border-radius: 999px; white-space: nowrap; max-width: calc(100% - 16px); overflow: hidden; text-overflow: ellipsis; }
+  .plot-hold[hidden] { display: none; }
+  html.layout-mobile .plot-hold { top: calc(var(--ui-tap) + 6px); font-size: 11px; }
+  /* Ajuste fino en el teléfono: filas compactas para que quepan gráfica, panel y código. */
+  html.layout-mobile .app.mob-editor.tune-on .load-row .btn { min-height: 34px; padding-top: 3px; padding-bottom: 3px; }
+  html.layout-mobile .app.mob-editor.tune-on .assign-info { display: none !important; }
+  html.layout-mobile .app.mob-editor.tune-on .head-btn .hsub { display: none; }
+  @media (orientation: portrait) {
+    html.layout-mobile.dual .app.mob-editor.tune-on .edbar { display: none !important; }
+  }
+  @media (orientation: portrait) and (max-height: 760px) {
+    html.layout-mobile .app.mob-editor.tune-on .edbar,
+    html.layout-mobile .app.mob-editor.tune-on .edstatus { display: none !important; }
+  }
+  /* Con el teclado abierto: si se escribe en el código se oculta el panel; si se escribe en el panel, el código. */
+  html.layout-mobile .app.kb-open:not(.tune-typing) .tune { display: none !important; }
+  html.layout-mobile .app.kb-open.tune-typing .edpair,
+  html.layout-mobile .app.kb-open.tune-typing .edstatus,
+  html.layout-mobile .app.kb-open.tune-typing .head-bar { display: none !important; }
 </style>
 </head>
 <body>
@@ -1312,6 +1369,7 @@
     <div class="plotcol" id="plotcol">
       <div class="stage" id="stage">
         <canvas id="view"></canvas>
+        <div class="plot-hold" id="plotHold" hidden></div>
         <div class="plot-legend" id="plotLegend" aria-label="Leyenda G00 G01 G02 G03"></div>
         <div class="head-strip" id="headStrip" hidden aria-label="Línea actual de cada cabeza"></div>
         <div class="sel-dock" id="selDock">
@@ -1326,6 +1384,7 @@
           <div id="pickMidText"></div>
           <div class="pick-actions">
             <button class="btn primary" type="button" id="btnInsertMid" hidden>➕ Insertar punto medio</button>
+            <button class="btn" type="button" id="btnTunePick" title="Abrir el ajuste fino −/+ de esta línea">± Ajustar</button>
             <button class="btn primary" type="button" id="btnGoCode">Ir al código</button>
           </div>
         </div>
@@ -1411,7 +1470,8 @@
       </div>
       <div class="pane on" id="pane-editor">
         <div class="edbar">
-          <label class="chk follow-cur" title="La gráfica sigue la línea del cursor y acerca el tramo si queda fuera de la vista"><input type="checkbox" id="followCursor" checked> Seguir cursor</label>
+          <label class="chk follow-cur" title="La gráfica se desplaza (sin cambiar el zoom) solo si la línea del cursor queda fuera de la vista"><input type="checkbox" id="followCursor" checked> Seguir cursor</label>
+          <button class="btn" id="btnTune" type="button" aria-pressed="true" title="Ajuste fino: botones −/+ para X, Z, R y F de la línea seleccionada">± Ajuste fino</button>
           <button class="btn" id="btnUndo" type="button" title="Deshacer (Ctrl+Z)">↶ Deshacer</button>
           <button class="btn" id="btnRedo" type="button" title="Rehacer (Ctrl+Y / Ctrl+Mayús+Z)">↷ Rehacer</button>
           <button class="btn" id="btnRenum" type="button" title="Renumerar N0010, paso 10, conservando el prefijo /">Renumerar N</button>
@@ -1420,6 +1480,18 @@
           <button class="btn" id="btnRestore" type="button" title="Volver al programa original (se puede deshacer)">Restaurar original</button>
         </div>
         <div class="banner" id="restoreBanner" hidden></div>
+        <div class="tune" id="tunePanel" hidden>
+          <div class="tune-head">
+            <span class="tune-line" id="tuneLine"></span>
+            <div class="tune-steps" id="tuneSteps" role="radiogroup" aria-label="Paso en mm">
+              <button type="button" data-step="0.05" role="radio">0.05</button><button type="button" data-step="0.1" role="radio">0.1</button><button type="button" data-step="0.5" role="radio">0.5</button><button type="button" data-step="1" role="radio">1</button><button type="button" data-step="5" role="radio">5</button>
+            </div>
+            <button class="btn tune-ico" type="button" id="tuneFollow" aria-pressed="true" title="Seguir cursor: la gráfica se desplaza (sin zoom) si la línea sale de la vista" aria-label="Seguir cursor">🎯</button>
+            <button class="btn tune-ico" type="button" id="tuneUndo" title="Deshacer el último ajuste" aria-label="Deshacer">↶</button>
+            <button class="btn tune-ico" type="button" id="tuneClose" title="Ocultar ajuste fino (se vuelve a abrir con ± Ajuste fino)" aria-label="Ocultar ajuste fino">✕</button>
+          </div>
+          <div class="tune-fields" id="tuneFields"></div>
+        </div>
         <div class="edpair" id="edpair">
         <div class="edwrap" id="edwrap">
           <div class="gutter"><div id="gutInner"></div></div>
@@ -2905,6 +2977,10 @@ let precMode = false, snapOn = false, precCursor = null, selMid = null;
 let selLine = 0, selBlocks = [], selNoMove = false, selSource = null, selPos = null;
 let accepted = "";
 let previewSim = null;
+let previewHeld = null, lastTypeAt = 0, settleTimer = 0, panAnim = 0;
+let tuneOn = true, tuneStep = 0.1, tuneSig = "", tuneHistKey = "", tuneHistAt = 0, tuneInputTimer = 0;
+const PREVIEW_DEBOUNCE_MS = 350, PREVIEW_SETTLE_MS = 1200, PAN_MS = 180;
+const TUNE_AXES = ["X", "Z", "R", "F"], TUNE_STEPS = [0.05, 0.1, 0.5, 1, 5];
 let gColors = { 0: DEFAULT_G_COLORS[0], 1: DEFAULT_G_COLORS[1], 2: DEFAULT_G_COLORS[2], 3: DEFAULT_G_COLORS[3] };
 const DEFAULT_SPRAY_COLOR = "#facc15";
 let sprayColor = DEFAULT_SPRAY_COLOR;
@@ -3143,6 +3219,7 @@ function computeSimulation(text) {
   s.blocks.forEach(b => { b.lint = byLine[b.line] ? byLine[b.line].slice() : []; });
   s.filename = originalName;
   s._findings = all;
+  s._text = text;
   return s;
 }
 function applyAccepted(opts) {
@@ -3165,7 +3242,7 @@ function refreshPreview(opts) {
   opts = opts || {};
   clearTimeout(reparseTimer);
   if (!hasPending()) {
-    previewSim = null;
+    previewSim = null; previewHeld = null; clearTimeout(settleTimer);
     const s = computeSimulation(accepted || (ed ? ed.value : ""));
     findings = s._findings || [];
     renderDecor();
@@ -3178,7 +3255,22 @@ function refreshPreview(opts) {
     }
     return null;
   }
-  previewSim = computeSimulation(ed.value);
+  const cand = computeSimulation(ed.value);
+  const verdict = previewSanity(cand);
+  const typing = (performance.now() - lastTypeAt) < PREVIEW_SETTLE_MS;
+  clearTimeout(settleTimer);
+  if (!verdict.ok && typing && !opts.force) {
+    // Valor intermedio mientras se teclea (p. ej. X50 camino a X505.2): se conserva la última
+    // vista previa válida, sin mover ni re-encuadrar la gráfica, y se marca "en espera".
+    previewHeld = verdict;
+    settleTimer = setTimeout(() => { if (hasPending()) refreshPreview({ force: true }); }, PREVIEW_SETTLE_MS);
+    updatePendingUI();
+    if (!opts.silent) { draw(); updateReadout(); }
+    syncTune();
+    return previewSim;
+  }
+  previewHeld = null;
+  previewSim = cand;
   findings = previewSim._findings || [];
   renderDecor();
   renderLintList();
@@ -3187,6 +3279,48 @@ function refreshPreview(opts) {
   if (selLine) selectLine(selLine, { source: selSource || "editor", silent: false, keepTime: true, revealEditor: false });
   else if (!opts.silent) { draw(); updateReadout(); }
   return previewSim;
+}
+function previewEditLine() {
+  if (document.activeElement === ed) return editorCursorLine();
+  return selLine || editorCursorLine();
+}
+function finiteBlock(b) {
+  return (b.points || []).every(p => isFinite(p[0]) && isFinite(p[1])) &&
+    (b.end_x == null || isFinite(b.end_x)) && (b.end_z == null || isFinite(b.end_z));
+}
+function simSpan(s) {
+  let zmin = Infinity, zmax = -Infinity, rmin = Infinity, rmax = -Infinity;
+  (s && s.blocks || []).forEach(b => (b.points || []).forEach(p => {
+    if (!isFinite(p[0]) || !isFinite(p[1])) return;
+    zmin = Math.min(zmin, p[0]); zmax = Math.max(zmax, p[0]); rmin = Math.min(rmin, p[1] / 2); rmax = Math.max(rmax, p[1] / 2);
+  }));
+  return isFinite(zmin) ? { zmin, zmax, rmin, rmax, diag: Math.hypot(zmax - zmin, rmax - rmin) } : null;
+}
+function previewSanity(cand) {
+  // ¿La vista previa es razonable o es un valor a medio teclear? Solo mira la línea en edición.
+  if (!cand || !sim) return { ok: true };
+  const L = previewEditLine();
+  if (!L) return { ok: true };
+  const nb = cand.blocks.filter(b => b.line === L);
+  if (nb.some(b => !finiteBlock(b))) return { ok: false, reason: "invalido", line: L, label: "valor inválido" };
+  const errNow = (cand._findings || []).some(f => f.line === L && f.level === "error");
+  const errBefore = sim.blocks.some(b => b.line === L && (b.lint || []).some(i => i.level === "error"));
+  if (errNow && !errBefore) return { ok: false, reason: "invalido", line: L, label: "bloque incompleto" };
+  const span = simSpan(sim);
+  const thr = Math.max(20, 0.25 * ((span && span.diag) || 0));
+  const ob = sim.blocks.find(b => b.line === L && blockIsMotion(b));
+  const cb = nb.find(b => blockIsMotion(b));
+  if (ob && !cb && nb.length === 0) return { ok: false, reason: "invalido", line: L, label: "bloque incompleto" };
+  if (ob && cb) {
+    const a = ob.points[ob.points.length - 1], c = cb.points[cb.points.length - 1];
+    const d = Math.hypot(a[0] - c[0], (a[1] - c[1]) / 2);
+    if (d > thr) return { ok: false, reason: "salto", line: L, jump: d, thr: thr, label: "salto de " + d.toFixed(1) + " mm" };
+  }
+  if (cb && span) {
+    const out = cb.points.some(p => p[0] < span.zmin - thr || p[0] > span.zmax + thr || p[1] / 2 < span.rmin - thr || p[1] / 2 > span.rmax + thr);
+    if (out) return { ok: false, reason: "fuera", line: L, label: "fuera de la pieza" };
+  }
+  return { ok: true };
 }
 function reparse(opts) {
   opts = opts || {};
@@ -3222,9 +3356,17 @@ function updatePendingUI() {
   const editedAccepted = !!(accepted && original && accepted !== original);
   if ($("editBadge")) $("editBadge").hidden = !editedAccepted || pend;
   const n = (previewSim && previewChangedBlocks().length) || 0;
+  const held = pend && previewHeld;
   if ($("pendingMsg")) {
-    $("pendingMsg").textContent = "Sin aceptar";
-    $("pendingMsg").title = n ? ("Sin aceptar · " + n + " tramo(s) en vista previa") : "Sin aceptar";
+    $("pendingMsg").textContent = held ? "Sin aceptar · ⏸ en espera" : "Sin aceptar";
+    $("pendingMsg").title = held
+      ? ("Vista previa en espera (L" + previewHeld.line + ": " + previewHeld.label + "). Se actualiza al dejar de escribir.")
+      : (n ? ("Sin aceptar · " + n + " tramo(s) en vista previa") : "Sin aceptar");
+  }
+  const ph = $("plotHold");
+  if (ph) {
+    ph.hidden = !held;
+    if (held) ph.textContent = "⏸ Vista previa en espera · L" + previewHeld.line + ": " + previewHeld.label;
   }
   if ($("app")) $("app").classList.toggle("has-pending", pend);
   if (DUAL) updateHeadBar();
@@ -3233,7 +3375,8 @@ function acceptEdits(opts) {
   opts = opts || {};
   if (!hasPending() && !opts.force) return false;
   accepted = ed.value;
-  const s = previewSim || computeSimulation(accepted);
+  clearTimeout(settleTimer); clearTimeout(reparseTimer); previewHeld = null;
+  const s = (previewSim && previewSim._text === accepted) ? previewSim : computeSimulation(accepted);
   previewSim = null;
   findings = s._findings || findings;
   const fit = !!opts.fit;
@@ -3253,6 +3396,7 @@ function cancelEdits(opts) {
   pushHist();
   ed.value = accepted;
   pushHist();
+  clearTimeout(settleTimer); previewHeld = null;
   previewSim = null;
   const s = computeSimulation(accepted);
   findings = s._findings || [];
@@ -3449,9 +3593,10 @@ function onEdited(immediate, sync) {
   updatePendingUI();
   clearTimeout(reparseTimer);
   if (sync) refreshPreview();
-  else reparseTimer = setTimeout(refreshPreview, immediate ? 0 : 280);
+  else reparseTimer = setTimeout(refreshPreview, immediate ? 0 : PREVIEW_DEBOUNCE_MS);
   scheduleAutosave();
   updateUndoButtons();
+  syncTune();
 }
 
 /* ---------- Autoguardado ---------- */
@@ -5160,29 +5305,38 @@ function pointOnScreen(z, r, margin) {
   const p = w2s(z, r);
   return p[0] >= PAD_L + margin && p[0] <= cw() - margin && p[1] >= margin && p[1] <= chh() - PAD_B - margin;
 }
-function ensureBlockVisible(b) {
-  if (!b || !view.ready || cw() < 8 || chh() < 8) return false;
-  const pts = (b.points && b.points.length) ? b.points : null;
-  if (!pts || pts.length < 1) {
-    if (b.end_z == null || b.end_x == null) return false;
-    if (!pointOnScreen(b.end_z, b.end_x / 2, 24)) { centerOn(b.end_z, curSign * b.end_x / 2); return true; }
-    return false;
-  }
-  let zmin = Infinity, zmax = -Infinity, rmin = Infinity, rmax = -Infinity, anyOff = false;
-  for (let i = 0; i < pts.length; i++) {
-    const z = pts[i][0], r = pts[i][1] / 2;
-    zmin = Math.min(zmin, z); zmax = Math.max(zmax, z);
-    rmin = Math.min(rmin, r); rmax = Math.max(rmax, r);
-    if (!pointOnScreen(z, r, 20)) anyOff = true;
-  }
-  if (!anyOff) return false;
-  const pad = 28;
-  const vw = Math.max(40, cw() - PAD_L - 2 * pad), vh = Math.max(40, chh() - PAD_B - 2 * pad);
-  const dz = Math.max(Math.abs(zmax - zmin), 1e-3), dr = Math.max(Math.abs(rmax - rmin), 1e-3);
-  const needS = VERT ? Math.min(vw / dr, vh / dz) : Math.min(vw / dz, vh / dr);
-  if (view.s <= needS * 1.05) centerOn((zmin + zmax) / 2, curSign * (rmin + rmax) / 2);
-  else fitBox(zmin, zmax, curSign * rmin, curSign * rmax, pad);
+function smoothCenterOn(z, r, ms) {
+  // Desplaza la vista (pan) hasta (z, r) sin tocar la escala. Suave si hay tiempo.
+  if (!isFinite(z) || !isFinite(r)) return false;
+  const from = { cz: view.cz, cr: view.cr };
+  centerOn(z, r);
+  const to = { cz: view.cz, cr: view.cr };
+  if (panAnim) { cancelAnimationFrame(panAnim); panAnim = 0; }
+  ms = ms == null ? PAN_MS : ms;
+  const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (!ms || reduce || document.hidden) return true;
+  view.cz = from.cz; view.cr = from.cr;
+  const t0 = performance.now();
+  const step = now => {
+    const u = Math.min(1, (now - t0) / ms), e = 1 - Math.pow(1 - u, 3);
+    view.cz = from.cz + (to.cz - from.cz) * e;
+    view.cr = from.cr + (to.cr - from.cr) * e;
+    draw();
+    panAnim = u < 1 ? requestAnimationFrame(step) : 0;
+  };
+  panAnim = requestAnimationFrame(step);
   return true;
+}
+function ensureBlockVisible(b) {
+  // Seguir cursor: nunca re-encuadra ni cambia el zoom; solo un pan suave si el punto
+  // editado (el final del tramo) queda fuera de la pantalla.
+  if (!b || !view.ready || cw() < 8 || chh() < 8) return false;
+  let z = null, xd = null;
+  if (b.points && b.points.length) { const p = b.points[b.points.length - 1]; z = p[0]; xd = p[1]; }
+  else if (b.end_z != null && b.end_x != null) { z = b.end_z; xd = b.end_x; }
+  if (z == null || !isFinite(z) || !isFinite(xd)) return false;
+  if (pointOnScreen(z, xd / 2, 20)) return false;
+  return smoothCenterOn(z, curSign * xd / 2);
 }
 function keepEditorLineVisible() {
   if (!ed) return;
@@ -5403,9 +5557,9 @@ function selectLine(line, opts) {
   if (followCursor && vis && !opts.skipEnsure) {
     if (motion[0]) ensureBlockVisible(motion[0]);
     else if (selPos) {
-      if (!pointOnScreen(selPos.z, selPos.x / 2, 24)) centerOn(selPos.z, curSign * selPos.x / 2);
+      if (!pointOnScreen(selPos.z, selPos.x / 2, 24)) smoothCenterOn(selPos.z, curSign * selPos.x / 2);
     }
-    if (hasPending()) {
+    if (hasPending() && !previewHeld) {
       const pb = previewBlockForLine(selLine);
       if (pb) ensureBlockVisible(pb);
     }
@@ -5416,6 +5570,7 @@ function selectLine(line, opts) {
   if (opts.scrollEditor) keepEditorLineVisible();
   if (selLine) selDockUserClosed = false;
   syncSelDock();
+  syncTune();
   return { line: selLine, blocks: selBlocks, noMove: selNoMove, pos: selPos, source: selSource };
 }
 function selectedInfo() {
@@ -5434,10 +5589,267 @@ function selectedInfo() {
     focused: document.activeElement === ed
   };
 }
+
+/* ---------- Ajuste fino (−/+) ---------- */
+function tuneLineNo() { return selLine || (ed && ed.value ? editorCursorLine() : 0); }
+function edLineText(n) { return (ed.value.split("\n")[n - 1]) || ""; }
+function findAxisWord(raw, ax) {
+  // Última palabra «ax<número>» fuera de comentarios (…) y antes de «;».
+  raw = raw || ""; ax = String(ax).toUpperCase();
+  let i = 0, res = null;
+  const n = raw.length;
+  while (i < n) {
+    const ch = raw[i];
+    if (ch === "(") { let d = 1; i++; while (i < n && d) { if (raw[i] === "(") d++; else if (raw[i] === ")") d--; i++; } continue; }
+    if (ch === ";") break;
+    if (ch.toUpperCase() === ax && !(i > 0 && /[A-Za-z_#]/.test(raw[i - 1]))) {
+      const m = /^(\s*)([+\-]?(?:\d+\.?\d*|\.\d+))/.exec(raw.slice(i + 1));
+      if (m) {
+        const numStart = i + 1 + m[1].length;
+        res = { start: i, numStart: numStart, end: numStart + m[2].length, num: m[2], val: parseFloat(m[2]) };
+        i = res.end; continue;
+      }
+    }
+    i++;
+  }
+  return res;
+}
+function tuneAxisStep(ax) {
+  if (ax === "F") return tuneStep >= 5 ? 50 : tuneStep >= 1 ? 10 : tuneStep >= 0.5 ? 5 : 1;
+  return tuneStep;
+}
+function typedStep(str) {
+  const t = String(str || "").replace(",", ".").trim(), k = t.indexOf(".");
+  const dec = k < 0 ? 0 : Math.min(6, t.length - k - 1);
+  return dec ? Number(Math.pow(10, -dec).toFixed(dec)) : 1;
+}
+function stepDecimals(st) { const t = String(st); const k = t.indexOf("."); return k < 0 ? 0 : t.length - k - 1; }
+function formatTuneVal(v, num, st) {
+  num = String(num || "");
+  const dot = num.indexOf(".");
+  const frac = dot >= 0 ? num.length - dot - 1 : 0;
+  const trailing = dot >= 0 && frac === 0;
+  const sd = stepDecimals(st);
+  const style = { hadDot: dot >= 0 || sd > 0 || Math.abs(v - Math.round(v)) > 1e-9, trailingDot: trailing, maxDec: Math.max(frac, sd) };
+  if (trailing && !sd && Math.abs(v - Math.round(v)) < 1e-9) return String(Math.round(v)) + ".";
+  let out = formatNcVal(v, style);
+  if (/^-?0*\.?0*$/.test(out.replace("-", "")) && v === 0) out = dot >= 0 ? (trailing ? "0." : (frac ? (0).toFixed(Math.max(frac, sd)) : "0.")) : "0";
+  if (out === "-0" || /^-0\.?0*$/.test(out)) out = out.slice(1);
+  return out;
+}
+function tuneWords(L) {
+  const raw = L ? edLineText(L) : "";
+  return { raw: raw, words: TUNE_AXES.map(ax => ({ ax: ax, w: findAxisWord(raw, ax) })).filter(o => o.w) };
+}
+function tuneApply(ax, value, opts) {
+  opts = opts || {};
+  const L = opts.line || tuneLineNo();
+  if (!L || value == null || !isFinite(value)) return false;
+  const lines = ed.value.split("\n");
+  const raw = lines[L - 1];
+  if (raw == null) return false;
+  const w = findAxisWord(raw, ax);
+  if (!w) return false;
+  const tok = formatTuneVal(value, w.num, opts.step != null ? opts.step : tuneAxisStep(ax));
+  if (tok === w.num) return true;
+  const now = performance.now(), key = L + ":" + ax;
+  if (!(tuneHistKey === key && now - tuneHistAt < 800)) pushHist();
+  tuneHistKey = key; tuneHistAt = now;
+  const ss = ed.selectionStart, se = ed.selectionEnd, keepScroll = { x: editorViewScroll.x, y: editorViewScroll.y };
+  lines[L - 1] = raw.slice(0, w.numStart) + tok + raw.slice(w.end);
+  ed.value = lines.join("\n");
+  const delta = tok.length - w.num.length, off = lineStartOffset(L) + w.numStart;
+  try { ed.setSelectionRange(ss > off ? ss + delta : ss, se > off ? se + delta : se); } catch (e) {}
+  try { applyEditorScroll(keepScroll.x, keepScroll.y, false); } catch (e) {}
+  clearTimeout(histTimer); histTimer = setTimeout(pushHist, 800);
+  if (selLine !== L) selLine = L;
+  if (opts.typing) { lastTypeAt = performance.now(); onEdited(false); }
+  else onEdited(true, true);
+  return true;
+}
+function tuneNudge(ax, dir, mult) {
+  const L = tuneLineNo();
+  const w = findAxisWord(edLineText(L), ax);
+  if (!w) return false;
+  const st = tuneAxisStep(ax) * (mult || 1);
+  const sd = Math.max(stepDecimals(st), 3);
+  const v = Number((w.val + dir * st).toFixed(sd));
+  return tuneApply(ax, v, { line: L });
+}
+function setTuneStep(st) {
+  st = Number(st);
+  if (TUNE_STEPS.indexOf(st) < 0) return tuneStep;
+  tuneStep = st;
+  document.querySelectorAll("#tuneSteps button").forEach(b => {
+    const on = Number(b.dataset.step) === st;
+    b.classList.toggle("on", on); b.setAttribute("aria-checked", on ? "true" : "false");
+  });
+  saveUi({ tuneStep: st });
+  return st;
+}
+function setTuneOn(on) {
+  tuneOn = !!on;
+  saveUi({ tuneOn: tuneOn });
+  if ($("btnTune")) $("btnTune").setAttribute("aria-pressed", tuneOn ? "true" : "false");
+  tuneSig = "";
+  syncTune();
+  if (isMobileLayout()) requestAnimationFrame(resize);
+  return tuneOn;
+}
+function renderTuneFields(L, words) {
+  const box = $("tuneFields");
+  if (!box) return;
+  if (!words.length) { box.innerHTML = '<div class="tune-empty">Toque una línea con X, Z, R o F (en el código o en la gráfica) para ajustarla con −/+.</div>'; return; }
+  box.innerHTML = words.map(o =>
+    '<div class="tf" data-ax="' + o.ax + '">' +
+      '<span class="tf-l" title="Arrastre a los lados para ajustar ' + o.ax + '">' + o.ax + '</span>' +
+      '<button type="button" class="tf-m" aria-label="' + o.ax + ' menos">−</button>' +
+      '<input type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" spellcheck="false" aria-label="Valor de ' + o.ax + '">' +
+      '<button type="button" class="tf-p" aria-label="' + o.ax + ' más">+</button>' +
+    '</div>').join("");
+}
+function syncTune() {
+  const el = $("tunePanel");
+  if (!el || !ed) return;
+  const has = !!(ed.value && ed.value.length);
+  const show = tuneOn && has;
+  if (el.hidden === show) { el.hidden = !show; if (isMobileLayout()) requestAnimationFrame(resize); }
+  if ($("app")) $("app").classList.toggle("tune-on", show);
+  if ($("btnTune")) $("btnTune").setAttribute("aria-pressed", tuneOn ? "true" : "false");
+  if (!show) { tuneSig = ""; return; }
+  const L = tuneLineNo();
+  const tw = tuneWords(L);
+  const sig = L + "|" + tw.words.map(o => o.ax).join("");
+  if (sig !== tuneSig) { renderTuneFields(L, tw.words); tuneSig = sig; }
+  const lbl = $("tuneLine");
+  if (lbl) lbl.innerHTML = L ? ("<b>L" + L + "</b> " + escapeHtml(tw.raw.trim())) : "Ajuste fino";
+  const acc = accepted != null ? ((accepted.split("\n")[L - 1]) || "") : "";
+  tw.words.forEach(o => {
+    const f = el.querySelector('.tf[data-ax="' + o.ax + '"]');
+    if (!f) return;
+    const inp = f.querySelector("input");
+    if (inp && document.activeElement !== inp) inp.value = o.w.num;
+    const aw = findAxisWord(acc, o.ax);
+    f.classList.toggle("changed", !!(aw && Math.abs(aw.val - o.w.val) > 1e-9));
+  });
+  if ($("tuneUndo")) $("tuneUndo").disabled = !!($("btnUndo") && $("btnUndo").disabled);
+  if ($("tuneFollow")) $("tuneFollow").setAttribute("aria-pressed", followCursor ? "true" : "false");
+}
+function tuneInfo() {
+  const el = $("tunePanel");
+  const L = tuneLineNo();
+  const tw = tuneWords(L);
+  const r = el ? el.getBoundingClientRect() : null;
+  return {
+    on: tuneOn, step: tuneStep, line: L, visible: !!(el && !el.hidden && r && r.height > 0),
+    axes: tw.words.map(o => o.ax), values: tw.words.reduce((a, o) => { a[o.ax] = o.w.val; return a; }, {}),
+    inputs: el ? [...el.querySelectorAll(".tf input")].map(i => ({ ax: i.closest(".tf").dataset.ax, inputmode: i.getAttribute("inputmode"), value: i.value })) : [],
+    box: r ? { top: r.top, left: r.left, right: r.right, bottom: r.bottom, w: r.width, h: r.height } : null
+  };
+}
+(function tuneWire() {
+  const el = $("tunePanel");
+  if (!el) return;
+  const ui = uiState();
+  tuneOn = ui.tuneOn !== false;
+  setTuneStep(TUNE_STEPS.indexOf(Number(ui.tuneStep)) >= 0 ? Number(ui.tuneStep) : 0.1);
+  if ($("tuneSteps")) $("tuneSteps").addEventListener("click", ev => {
+    const b = ev.target.closest("button[data-step]");
+    if (b) setTuneStep(b.dataset.step);
+  });
+  if ($("tuneClose")) $("tuneClose").addEventListener("click", () => setTuneOn(false));
+  if ($("tuneFollow")) $("tuneFollow").addEventListener("click", () => { setFollowCursor(!followCursor); syncTune(); if (followCursor) syncCursorOnPlot({ scrollEditor: false }); });
+  if ($("tuneUndo")) $("tuneUndo").addEventListener("click", () => { undo(); syncTune(); });
+  if ($("btnTune")) $("btnTune").addEventListener("click", () => setTuneOn(!tuneOn));
+  if ($("btnTunePick")) $("btnTunePick").addEventListener("click", () => { setTuneOn(true); goToCodeFromPick(); syncTune(); });
+  // −/+ con repetición al mantener presionado
+  let rep = 0, repDelay = 0;
+  const stopRep = () => { clearTimeout(repDelay); clearInterval(rep); rep = 0; repDelay = 0; };
+  el.addEventListener("pointerdown", ev => {
+    const b = ev.target.closest(".tf-m, .tf-p");
+    if (!b) return;
+    ev.preventDefault();
+    const ax = b.closest(".tf").dataset.ax, dir = b.classList.contains("tf-p") ? 1 : -1;
+    tuneNudge(ax, dir);
+    stopRep();
+    repDelay = setTimeout(() => { rep = setInterval(() => tuneNudge(ax, dir), 110); }, 420);
+  });
+  ["pointerup", "pointercancel", "pointerleave"].forEach(t => el.addEventListener(t, stopRep));
+  el.addEventListener("click", ev => {
+    // teclado / lector de pantalla (pointerdown no llega con Enter)
+    const b = ev.target.closest(".tf-m, .tf-p");
+    if (!b || ev.detail !== 0) return;
+    tuneNudge(b.closest(".tf").dataset.ax, b.classList.contains("tf-p") ? 1 : -1);
+  });
+  // Arrastrar la letra a los lados: un paso cada 12 px
+  let sc = null;
+  el.addEventListener("pointerdown", ev => {
+    const l = ev.target.closest(".tf-l");
+    if (!l) return;
+    const ax = l.closest(".tf").dataset.ax, w = findAxisWord(edLineText(tuneLineNo()), ax);
+    if (!w) return;
+    sc = { ax: ax, x0: ev.clientX, v0: w.val, n: 0, el: l, line: tuneLineNo() };
+    l.classList.add("drag");
+    try { l.setPointerCapture(ev.pointerId); } catch (e) {}
+    ev.preventDefault();
+  });
+  el.addEventListener("pointermove", ev => {
+    if (!sc) return;
+    const n = Math.round((ev.clientX - sc.x0) / 12);
+    if (n === sc.n) return;
+    sc.n = n;
+    const st = tuneAxisStep(sc.ax);
+    tuneApply(sc.ax, Number((sc.v0 + n * st).toFixed(Math.max(stepDecimals(st), 3))), { line: sc.line });
+  });
+  const endSc = () => { if (sc) { sc.el.classList.remove("drag"); sc = null; } };
+  el.addEventListener("pointerup", endSc);
+  el.addEventListener("pointercancel", endSc);
+  // Escribir el valor: vista previa con retardo y retención de valores intermedios
+  el.addEventListener("input", ev => {
+    const inp = ev.target.closest(".tf input");
+    if (!inp) return;
+    const ax = inp.closest(".tf").dataset.ax, v = parseFloat(String(inp.value).replace(",", "."));
+    lastTypeAt = performance.now();
+    clearTimeout(tuneInputTimer);
+    if (!isFinite(v)) return;
+    const L = tuneLineNo();
+    tuneInputTimer = setTimeout(() => tuneApply(ax, v, { line: L, typing: true, step: typedStep(inp.value) }), PREVIEW_DEBOUNCE_MS);
+  });
+  const commit = inp => {
+    const ax = inp.closest(".tf").dataset.ax, v = parseFloat(String(inp.value).replace(",", "."));
+    clearTimeout(tuneInputTimer);
+    if (isFinite(v)) { lastTypeAt = 0; tuneApply(ax, v, { step: typedStep(inp.value) }); if (hasPending()) refreshPreview({ force: true }); }
+    syncTune();
+  };
+  el.addEventListener("change", ev => { const inp = ev.target.closest(".tf input"); if (inp) commit(inp); });
+  el.addEventListener("keydown", ev => {
+    const inp = ev.target.closest(".tf input");
+    if (!inp) return;
+    const ax = inp.closest(".tf").dataset.ax;
+    if (ev.key === "Enter") { ev.preventDefault(); commit(inp); inp.blur(); }
+    else if (ev.key === "ArrowUp" || ev.key === "ArrowDown") {
+      ev.preventDefault();
+      clearTimeout(tuneInputTimer);
+      tuneNudge(ax, ev.key === "ArrowUp" ? 1 : -1, ev.shiftKey ? 10 : 1);
+      const w = findAxisWord(edLineText(tuneLineNo()), ax);
+      if (w) inp.value = w.num;
+    }
+  });
+  el.addEventListener("focusin", ev => { if (ev.target.closest && ev.target.closest(".tf input")) $("app").classList.add("tune-typing"); });
+  el.addEventListener("focusout", ev => {
+    if (!(ev.target.closest && ev.target.closest(".tf input"))) return;
+    setTimeout(() => {
+      const a = document.activeElement;
+      if (!(a && a.closest && a.closest("#tunePanel .tf"))) $("app").classList.remove("tune-typing");
+      syncTune();
+    }, 0);
+  });
+})();
 function setFollowCursor(on) {
   followCursor = !!on;
   const el = $("followCursor");
   if (el) el.checked = followCursor;
+  if ($("tuneFollow")) $("tuneFollow").setAttribute("aria-pressed", followCursor ? "true" : "false");
   saveUi({ followCursor: followCursor });
 }
 function syncCursorOnPlot(opts) {
@@ -5454,7 +5866,7 @@ function syncCursorOnPlot(opts) {
   });
 }
 
-ed.addEventListener("input", () => { clearTimeout(histTimer); histTimer = setTimeout(pushHist, 600); onEdited(false); });
+ed.addEventListener("input", () => { lastTypeAt = performance.now(); clearTimeout(histTimer); histTimer = setTimeout(pushHist, 600); onEdited(false); });
 ed.addEventListener("scroll", syncScroll);
 ed.addEventListener("focus", () => {
   setMirrorScroll(false);
@@ -5658,7 +6070,7 @@ function restoreHead(st) {
 }
 function flushHeadTimers() {
   clearTimeout(histTimer); pushHist();
-  clearTimeout(reparseTimer);
+  clearTimeout(reparseTimer); clearTimeout(settleTimer); clearTimeout(tuneInputTimer); previewHeld = null; tuneSig = "";
   clearTimeout(saveTimer);
   if (original || ed.value) doAutosave();
 }
@@ -6529,6 +6941,14 @@ window.__vf = {
     };
   },
   fitAudit: fitAudit,
+  previewHeld: function () { return previewHeld; },
+  previewSanity: function () { return previewSanity(computeSimulation(ed.value)); },
+  previewDebounceMs: PREVIEW_DEBOUNCE_MS,
+  previewSettleMs: PREVIEW_SETTLE_MS,
+  markTyping: function () { lastTypeAt = performance.now(); },
+  smoothCenterOn: smoothCenterOn,
+  panning: function () { return !!panAnim; },
+  tune: { info: tuneInfo, nudge: tuneNudge, apply: tuneApply, setStep: setTuneStep, setOn: setTuneOn, sync: syncTune, findAxisWord: findAxisWord, formatVal: formatTuneVal },
   setImmersive: setImmersive,
   isImmersive: isImmersive,
   dismissSelDock: dismissSelDock,
