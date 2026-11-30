@@ -1,0 +1,9 @@
+{
+  "version": "392c1291fbea",
+  "commit": "cd30b099b75afeffaf9b6379e70ae7de8729fbf0",
+  "date": "2026-11-24T13:40:14-05:00",
+  "date_label": "24 nov 2026, 13:40 (hora de Indianapolis, UTC-5)",
+  "summary": "Nombres de las M: M03 husillo encendido, M05 termina programa, M15/M16 knockout, M17/M18 tailstock, M99 cierra el programa; M70–M78 enlace con robot y PCD.",
+  "heads": 2,
+  "has_dual": true
+}
