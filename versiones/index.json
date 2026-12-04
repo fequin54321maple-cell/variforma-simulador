@@ -1,9 +1,18 @@
 {
   "current": {
-    "version": "3f80a1a20a89",
-    "summary": "Vista estable al editar (la gráfica ya no brinca ni cambia el zoom), ajuste fino −/+ de X, Z, R y F, y Código + gráfica en el teléfono."
+    "version": "f89d1fa404a0",
+    "summary": "Grosor de línea ajustable (1 a 8 px) y contorno de contraste, para ver mejor la trayectoria sobre la rejilla, el mandril y el disco del rodillo."
   },
   "versions": [
+    {
+      "version": "3f80a1a20a89",
+      "commit": "55a063734ed58aa63fa71602ddf2003afa0d3f2b",
+      "date": "2026-11-30T08:36:07-05:00",
+      "date_label": "30 nov 2026, 08:36 (hora de Indianapolis, UTC-5)",
+      "summary": "Vista estable al editar (la gráfica ya no brinca ni cambia el zoom), ajuste fino −/+ de X, Z, R y F, y Código + gráfica en el teléfono.",
+      "heads": 2,
+      "has_dual": true
+    },
     {
       "version": "392c1291fbea",
       "commit": "cd30b099b75afeffaf9b6379e70ae7de8729fbf0",
