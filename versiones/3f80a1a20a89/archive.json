@@ -1,0 +1,9 @@
+{
+  "version": "3f80a1a20a89",
+  "commit": "55a063734ed58aa63fa71602ddf2003afa0d3f2b",
+  "date": "2026-11-30T08:36:07-05:00",
+  "date_label": "30 nov 2026, 08:36 (hora de Indianapolis, UTC-5)",
+  "summary": "Vista estable al editar (la gráfica ya no brinca ni cambia el zoom), ajuste fino −/+ de X, Z, R y F, y Código + gráfica en el teléfono.",
+  "heads": 2,
+  "has_dual": true
+}
