@@ -885,6 +885,34 @@
   .pref-colors input[type=color]::-webkit-color-swatch-wrapper { padding: 2px; }
   .pref-colors input[type=color]::-webkit-color-swatch { border: 0; border-radius: 4px; }
   #btnResetColors { margin-top: 10px; }
+  #prefsSheet #lnkModePrefs, #prefsSheet #lnkVersiones {
+    display: flex; width: 100%; justify-content: center; margin-top: 8px;
+  }
+  .pref-slider { margin: 8px 0 6px; }
+  .pref-slider-row { display: flex; align-items: center; gap: 10px; }
+  .pref-slider-row input[type=range] {
+    flex: 1 1 auto; min-width: 0; height: 28px; accent-color: var(--accent);
+  }
+  .pref-slider-row .pref-wval {
+    flex: none; min-width: 4.4em; text-align: right; font-variant-numeric: tabular-nums;
+    color: var(--text); font-size: 13px;
+  }
+  html.layout-mobile .pref-slider-row input[type=range] { min-height: 32px; }
+  .more-path { display: none; }
+  html.layout-mobile .hdr-more-menu.open .more-path {
+    display: flex; flex-direction: column; gap: 6px; width: 100%;
+    padding: 6px 4px 4px; border-top: 1px solid var(--line); margin-top: 2px;
+  }
+  html.layout-mobile .hdr-more-menu.open .more-path .more-path-lab {
+    display: flex; align-items: center; gap: 8px; width: 100%;
+    min-height: var(--ui-tap); color: var(--text); font-size: var(--ui-font-m);
+  }
+  html.layout-mobile .hdr-more-menu.open .more-path input[type=range] {
+    flex: 1 1 auto; min-width: 0; accent-color: var(--accent);
+  }
+  html.layout-mobile .hdr-more-menu.open .more-path .pref-wval {
+    flex: none; min-width: 3.6em; text-align: right; font-variant-numeric: tabular-nums;
+  }
 
   @media (orientation: landscape) {
     html.layout-mobile header {
@@ -1350,7 +1378,7 @@
     <span class="badge" id="editBadge" hidden>editado</span>
     <span class="badge pending" id="pendingBadge" hidden>Sin aceptar</span>
     <div class="hdr-actions">
-      <button class="btn icon-btn" id="btnPrefs" type="button" title="Tamaño, disposición, fondo y colores" aria-label="Ajustes de pantalla">⚙</button>
+      <button class="btn icon-btn" id="btnPrefs" type="button" title="Tamaño, disposición, fondo, colores y grosor de la trayectoria" aria-label="Ajustes de pantalla">⚙</button>
       <span class="dropbar">Arrastre un .NCD aquí o</span>
       <label class="btn primary" id="btnOpen" for="fileIn">📂 <span class="lbl-wide">Abrir archivo</span><span class="lbl-narrow">Abrir</span></label>
       <input type="file" id="fileIn" accept=".NCD,.ncd,.nc,.txt,text/plain,application/octet-stream" hidden>
@@ -1358,6 +1386,13 @@
       <button class="btn icon-btn hdr-more-btn" id="btnMore" type="button" title="Más acciones" aria-label="Más acciones" aria-haspopup="true" aria-expanded="false">⋯</button>
       <div class="hdr-more-menu" id="hdrMoreMenu" role="menu" aria-label="Más acciones">
       <button class="btn" id="btnTheme" type="button" title="Cambiar el color de fondo entre día y noche" aria-label="Color de fondo noche" aria-pressed="true">🌙 Noche</button>
+      <div class="more-path" id="morePath">
+        <label class="more-path-lab">Grosor
+          <input type="range" id="pathWidthMore" min="1" max="8" step="0.5" value="2.5" aria-label="Grosor de la trayectoria">
+          <span class="pref-wval" id="pathWidthMoreVal">2.5 px</span>
+        </label>
+        <label class="chk"><input type="checkbox" id="pathHaloMore" checked> Contorno de contraste</label>
+      </div>
       <label class="chk" title="Apagado (por defecto): se ejecutan las líneas con «/» (p. ej. /M9 /M10 del spray). Encendido: se saltan."><input type="checkbox" id="skipBD" autocomplete="off"> Omitir block delete (/)</label>
       <label class="chk"><input type="checkbox" id="showDisc" checked> Disco del rodillo</label>
       <button class="btn" id="btnPanel" type="button" title="Mostrar u ocultar el panel (editor, hallazgos)">Ocultar panel ▸</button>
@@ -1598,7 +1633,7 @@
   <div class="sheet-back" id="prefsSheet" hidden>
     <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="prefsSheetTitle">
       <h2 id="prefsSheetTitle">Ajustes</h2>
-      <p>Tamaño de botones, disposición, color de fondo (día o noche) y colores de la trayectoria. Auto elige según el teléfono. El fondo queda en noche si no lo ha cambiado.</p>
+      <p>Tamaño de botones, disposición, color de fondo (día o noche), colores y grosor de la trayectoria. Auto elige según el teléfono. El fondo queda en noche si no lo ha cambiado.</p>
       <div class="pref-sec">
         <h3>Tamaño</h3>
         <div class="pref-seg" data-pref="scale" role="radiogroup" aria-label="Tamaño">
@@ -1633,6 +1668,32 @@
           <label title="Movimientos con la pistola de diecoat encendida (entre M9 y M10)">Spray M9 <input type="color" id="colSpray" value="#facc15" aria-label="Color spray diecoat (M9)"></label>
         </div>
         <button class="btn" type="button" id="btnResetColors">Restablecer</button>
+      </div>
+      <div class="pref-sec" id="prefPath">
+        <h3>Trayectoria</h3>
+        <label class="pref-field pref-slider">Grosor de línea
+          <span class="pref-slider-row">
+            <input type="range" id="pathWidth" min="1" max="8" step="0.5" value="2.5" aria-label="Grosor de la trayectoria">
+            <span class="pref-wval" id="pathWidthVal">2.5 px</span>
+          </span>
+        </label>
+        <label class="pref-field pref-slider">Grosor G00 (rápidos)
+          <span class="pref-slider-row">
+            <input type="range" id="pathWidthRapid" min="1" max="8" step="0.5" value="2" aria-label="Grosor de los rápidos G00">
+            <span class="pref-wval" id="pathWidthRapidVal">2 px</span>
+          </span>
+        </label>
+        <label class="pref-field pref-slider">Trayectoria original
+          <span class="pref-slider-row">
+            <input type="range" id="pathWidthOrig" min="1" max="8" step="0.5" value="1.5" aria-label="Grosor de la trayectoria original">
+            <span class="pref-wval" id="pathWidthOrigVal">1.5 px</span>
+          </span>
+        </label>
+        <p class="pref-note">El grosor es en pantalla y no cambia al hacer zoom. El tramo seleccionado y la vista previa se dibujan más gruesos.</p>
+        <label class="chk"><input type="checkbox" id="pathHalo" checked> Contorno de contraste</label>
+        <p class="pref-note">Borde oscuro en modo noche (o claro en modo día) debajo de la trayectoria, para que se vea sobre la rejilla, el mandril y el disco del rodillo.</p>
+        <label class="chk"><input type="checkbox" id="gridDim" checked> Rejilla más suave</label>
+        <button class="btn" type="button" id="btnResetPath">Restablecer grosor</button>
       </div>
       <div class="pref-sec" id="prefDual" hidden>
         <h3>Dos cabezas</h3>
@@ -2983,6 +3044,15 @@ const TUNE_AXES = ["X", "Z", "R", "F"], TUNE_STEPS = [0.05, 0.1, 0.5, 1, 5];
 let gColors = { 0: DEFAULT_G_COLORS[0], 1: DEFAULT_G_COLORS[1], 2: DEFAULT_G_COLORS[2], 3: DEFAULT_G_COLORS[3] };
 const DEFAULT_SPRAY_COLOR = "#facc15";
 let sprayColor = DEFAULT_SPRAY_COLOR;
+const PATH_W_MIN = 1, PATH_W_MAX = 8;
+const PATH_W_DEFAULT = 2.5;       // un poco más grueso que el 1.8 anterior
+const PATH_W_RAPID_DEFAULT = 2; // era 1.2
+const PATH_W_ORIG_DEFAULT = 1.5;  // era 1.2
+let pathWidth = PATH_W_DEFAULT;
+let pathWidthRapid = PATH_W_RAPID_DEFAULT;
+let pathWidthOrig = PATH_W_ORIG_DEFAULT;
+let pathHalo = true;
+let gridDim = true;
 let pointers = new Map(), pinch = null, lastTap = null, tapTimer = 0;
 let pendingSave = null, layoutMq = null;
 function isMobileLayout() {
@@ -3051,7 +3121,7 @@ function loadGColors() {
 /* Spray de diecoat: movimientos con M9 activo (hasta M10) */
 function anySpray() { return simHasSpray(sim) || (DUAL && typeof simOf === "function" && simHasSpray(simOf(1 - active))); }
 function drawSprayHalo(b, alpha) {
-  drawPolyline(b.points, sprayColor, 9, [], 0.22 * (alpha == null ? 1 : alpha) + 0.08);
+  drawPolyline(b.points, sprayColor, pathW("spray"), [], 0.22 * (alpha == null ? 1 : alpha) + 0.08);
 }
 function setSprayColor(hex, opts) {
   opts = opts || {};
@@ -3097,6 +3167,86 @@ function syncColorInputs() {
     if (el) el.value = colorForG(pair[1]);
   });
   if ($("colSpray")) $("colSpray").value = sprayColor;
+}
+function clampPathW(v, fallback) {
+  const n = Number(v);
+  if (!isFinite(n)) return fallback == null ? PATH_W_DEFAULT : fallback;
+  return Math.min(PATH_W_MAX, Math.max(PATH_W_MIN, Math.round(n * 2) / 2));
+}
+function loadPathPrefs() {
+  const ui = uiState() || {};
+  pathWidth = clampPathW(ui.pathWidth != null ? ui.pathWidth : PATH_W_DEFAULT, PATH_W_DEFAULT);
+  pathWidthRapid = clampPathW(ui.pathWidthRapid != null ? ui.pathWidthRapid : PATH_W_RAPID_DEFAULT, PATH_W_RAPID_DEFAULT);
+  pathWidthOrig = clampPathW(ui.pathWidthOrig != null ? ui.pathWidthOrig : PATH_W_ORIG_DEFAULT, PATH_W_ORIG_DEFAULT);
+  pathHalo = ui.pathHalo == null ? true : !!ui.pathHalo;
+  gridDim = ui.gridDim == null ? true : !!ui.gridDim;
+  return pathPrefs();
+}
+function pathPrefs() {
+  return { pathWidth: pathWidth, pathWidthRapid: pathWidthRapid, pathWidthOrig: pathWidthOrig, pathHalo: pathHalo, gridDim: gridDim };
+}
+function pathW(kind) {
+  const w = pathWidth;
+  if (kind === "rapid") return pathWidthRapid;
+  if (kind === "orig") return pathWidthOrig;
+  if (kind === "current") return w + 1.2;
+  if (kind === "preview") return w + 1.5;
+  if (kind === "sel") return Math.max(w + 2.6, 5.2);
+  if (kind === "selHalo") return Math.max(w + 5.5, 8.5);
+  if (kind === "selCore") return Math.max(1.4, w * 0.5);
+  if (kind === "spray") return Math.max(9, w * 3.6);
+  return w;
+}
+function fmtPathW(v) { return (Math.round(Number(v) * 10) / 10).toFixed(1).replace(/\.0$/, "") + " px"; }
+function syncPathControls() {
+  const pairs = [
+    ["pathWidth", pathWidth, "pathWidthVal"],
+    ["pathWidthRapid", pathWidthRapid, "pathWidthRapidVal"],
+    ["pathWidthOrig", pathWidthOrig, "pathWidthOrigVal"],
+    ["pathWidthMore", pathWidth, "pathWidthMoreVal"]
+  ];
+  pairs.forEach(p => {
+    const el = $(p[0]), lab = $(p[2]);
+    if (el && el.value !== String(p[1])) el.value = String(p[1]);
+    if (lab) lab.textContent = fmtPathW(p[1]);
+  });
+  if ($("pathHalo")) $("pathHalo").checked = !!pathHalo;
+  if ($("pathHaloMore")) $("pathHaloMore").checked = !!pathHalo;
+  if ($("gridDim")) $("gridDim").checked = !!gridDim;
+}
+function setPathPrefs(patch, opts) {
+  opts = opts || {};
+  patch = patch || {};
+  if (patch.pathWidth != null) pathWidth = clampPathW(patch.pathWidth, pathWidth);
+  if (patch.pathWidthRapid != null) pathWidthRapid = clampPathW(patch.pathWidthRapid, pathWidthRapid);
+  if (patch.pathWidthOrig != null) pathWidthOrig = clampPathW(patch.pathWidthOrig, pathWidthOrig);
+  if (patch.pathHalo != null) pathHalo = !!patch.pathHalo;
+  if (patch.gridDim != null) gridDim = !!patch.gridDim;
+  if (!opts.skipSave) saveUi(pathPrefs());
+  syncPathControls();
+  if (!opts.silent) draw();
+  return pathPrefs();
+}
+function resetPathPrefs(opts) {
+  return setPathPrefs({
+    pathWidth: PATH_W_DEFAULT, pathWidthRapid: PATH_W_RAPID_DEFAULT,
+    pathWidthOrig: PATH_W_ORIG_DEFAULT, pathHalo: true, gridDim: true
+  }, opts);
+}
+function dimRgba(c, factor) {
+  const s = String(c || "");
+  const m = s.match(/^rgba?\(\s*([0-9.]+)\s*,\s*([0-9.]+)\s*,\s*([0-9.]+)(?:\s*,\s*([0-9.]+))?\s*\)$/i);
+  if (!m) return c;
+  const a = m[4] != null ? parseFloat(m[4]) : 1;
+  return "rgba(" + m[1] + ", " + m[2] + ", " + m[3] + ", " + (a * factor) + ")";
+}
+function drawPath(pts, stroke, width, dash, alpha, opts) {
+  opts = opts || {};
+  if (pathHalo && opts.halo !== false) {
+    const a = (alpha == null ? 1 : alpha) * 0.92;
+    drawPolyline(pts, plotTheme().halo, width + 2.2, dash, a);
+  }
+  drawPolyline(pts, stroke, width, dash, alpha);
 }
 function isCoarsePointer() {
   try { if (window.matchMedia("(pointer: coarse)").matches) return true; } catch (e) {}
@@ -4095,9 +4245,11 @@ function drawGrid() {
   const zs = (st) => { const a = []; let n = 0; for (let z = Math.floor(zR / st) * st; z <= zL + 1e-9 && n < 3000; z += st, n++) a.push(z); return a; };
   const ds = (st) => { const a = []; let n = 0; for (let d = Math.floor(2 * rB / st) * st; d <= 2 * rT + 1e-9 && n < 3000; d += st, n++) a.push(d); return a; };
   const pt = plotTheme();
-  if (zMin) { ctx.strokeStyle = pt.grid; zs(zMin).forEach(z => { const x = w2s(z, 0)[0]; line(x, 0, x, h - PAD_B); }); }
-  if (dMin) { ctx.strokeStyle = pt.grid; ds(dMin).forEach(d => { const y = w2s(0, d / 2)[1]; line(PAD_L, y, w, y); }); }
-  ctx.strokeStyle = pt.gridMaj;
+  const gCol = gridDim ? dimRgba(pt.grid, 0.5) : pt.grid;
+  const gMaj = gridDim ? dimRgba(pt.gridMaj, 0.58) : pt.gridMaj;
+  if (zMin) { ctx.strokeStyle = gCol; zs(zMin).forEach(z => { const x = w2s(z, 0)[0]; line(x, 0, x, h - PAD_B); }); }
+  if (dMin) { ctx.strokeStyle = gCol; ds(dMin).forEach(d => { const y = w2s(0, d / 2)[1]; line(PAD_L, y, w, y); }); }
+  ctx.strokeStyle = gMaj;
   const zMajL = zs(zMaj), dMajL = ds(dMaj);
   zMajL.forEach(z => { const x = w2s(z, 0)[0]; line(x, 0, x, h - PAD_B); });
   dMajL.forEach(d => { const y = w2s(0, d / 2)[1]; line(PAD_L, y, w, y); });
@@ -4177,7 +4329,7 @@ function drawPreviewOverlay() {
   const acc = acceptedBlockMap();
   const changed = previewSim.blocks.filter(b => b.points && b.points.length >= 2 && isPreviewChanged(b, acc));
   changed.forEach(b => {
-    drawPolyline(b.points, PREVIEW_COLOR, 3.2, [8, 6], 0.95);
+    drawPath(b.points, PREVIEW_COLOR, pathW("preview"), [8, 6], 0.95);
     const a = b.points[0], c = b.points[b.points.length - 1];
     const pa = w2s(a[0], a[1] / 2), pc = w2s(c[0], c[1] / 2);
     ctx.save();
@@ -4232,7 +4384,7 @@ function draw() {
     if (showOrig) {
       origSim.blocks.forEach(b => {
         if (!b.points || b.points.length < 2) return;
-        drawPolyline(b.points, ORIG_GHOST_COLOR, 1.2, [2, 6], 0.22);
+        drawPath(b.points, ORIG_GHOST_COLOR, pathW("orig"), [2, 6], 0.22, { halo: false });
       });
     }
     sim.blocks.forEach((b, i) => {
@@ -4241,7 +4393,7 @@ function draw() {
       const cur = i === idx, past = i < idx;
       const col = colorForBlock(b);
       if (isSprayBlock(b)) drawSprayHalo(b, cur || past ? 1 : 0.5);
-      drawPolyline(b.points, col, cur ? 2.8 : rapid ? 1.2 : 1.8, rapid ? [7, 5] : [], cur ? 1 : past ? 0.88 : 0.38);
+      drawPath(b.points, col, cur ? pathW("current") : rapid ? pathW("rapid") : pathW(), rapid ? [7, 5] : [], cur ? 1 : past ? 0.88 : 0.38);
     });
     drawPreviewOverlay();
     drawSelectionOverlay();
@@ -5062,6 +5214,7 @@ function openPrefs() {
   el.classList.add("show");
   applyUiScale();
   syncColorInputs();
+  syncPathControls();
 }
 function closePrefs() {
   const el = $("prefsSheet");
@@ -5136,6 +5289,18 @@ if ($("precExit")) $("precExit").addEventListener("click", ev => { ev.stopPropag
 if ($("prefsClose")) $("prefsClose").addEventListener("click", closePrefs);
 if ($("prefsSheet")) $("prefsSheet").addEventListener("click", ev => { if (ev.target === $("prefsSheet")) closePrefs(); });
 if ($("btnResetColors")) $("btnResetColors").addEventListener("click", () => resetGColors());
+if ($("btnResetPath")) $("btnResetPath").addEventListener("click", () => resetPathPrefs());
+[["pathWidth", "pathWidth"], ["pathWidthRapid", "pathWidthRapid"], ["pathWidthOrig", "pathWidthOrig"], ["pathWidthMore", "pathWidth"]].forEach(pair => {
+  const el = $(pair[0]);
+  if (!el) return;
+  const apply = () => { const p = {}; p[pair[1]] = el.value; setPathPrefs(p); };
+  el.addEventListener("input", apply);
+  el.addEventListener("change", apply);
+});
+function onHaloToggle(ev) { setPathPrefs({ pathHalo: ev.target.checked }); }
+if ($("pathHalo")) $("pathHalo").addEventListener("change", onHaloToggle);
+if ($("pathHaloMore")) $("pathHaloMore").addEventListener("change", onHaloToggle);
+if ($("gridDim")) $("gridDim").addEventListener("change", ev => setPathPrefs({ gridDim: ev.target.checked }));
 if ($("colSpray")) { const el = $("colSpray"); const ap = () => setSprayColor(el.value); el.addEventListener("input", ap); el.addEventListener("change", ap); }
 ["colG00", "colG01", "colG02", "colG03"].forEach(id => {
   const el = $(id);
@@ -5499,9 +5664,9 @@ function drawSelectionOverlay() {
   }
   selBlocks.forEach(b => {
     if (!blockIsMotion(b)) return;
-    drawPolyline(b.points, plotTheme().halo, 8.5, [], 0.85);
-    drawPolyline(b.points, SEL_COLOR, 5.2, [], 1);
-    drawPolyline(b.points, SEL_CORE, 1.6, [], 1);
+    drawPolyline(b.points, plotTheme().halo, pathW("selHalo"), [], 0.85);
+    drawPolyline(b.points, SEL_COLOR, pathW("sel"), [], 1);
+    drawPolyline(b.points, SEL_CORE, pathW("selCore"), [], 1);
     const a = b.points[0], c = b.points[b.points.length - 1];
     drawPointMark(a[0], a[1], plotTheme().halo, SEL_COLOR, 6);
     drawPointMark(c[0], c[1], SEL_COLOR, SEL_CORE, 6);
@@ -6283,9 +6448,11 @@ function drawGridV() {
   const ds = (st) => { const a = []; let n = 0; for (let d = Math.floor(2 * rL / st) * st; d <= 2 * rR + 1e-9 && n < 3000; d += st, n++) a.push(d); return a; };
   ctx.save(); ctx.lineWidth = 1;
   const pt = plotTheme();
-  if (zMin) { ctx.strokeStyle = pt.grid; zs(zMin).forEach(z => { const y = w2sRaw(z, 0)[1]; line(PAD_L, y, w, y); }); }
-  if (dMin) { ctx.strokeStyle = pt.grid; ds(dMin).forEach(d => { const x = w2sRaw(0, d / 2)[0]; line(x, 0, x, h - PAD_B); }); }
-  ctx.strokeStyle = pt.gridMaj;
+  const gCol = gridDim ? dimRgba(pt.grid, 0.5) : pt.grid;
+  const gMaj = gridDim ? dimRgba(pt.gridMaj, 0.58) : pt.gridMaj;
+  if (zMin) { ctx.strokeStyle = gCol; zs(zMin).forEach(z => { const y = w2sRaw(z, 0)[1]; line(PAD_L, y, w, y); }); }
+  if (dMin) { ctx.strokeStyle = gCol; ds(dMin).forEach(d => { const x = w2sRaw(0, d / 2)[0]; line(x, 0, x, h - PAD_B); }); }
+  ctx.strokeStyle = gMaj;
   const zMajL = zs(zMaj), dMajL = ds(dMaj);
   zMajL.forEach(z => { const y = w2sRaw(z, 0)[1]; line(PAD_L, y, w, y); });
   dMajL.forEach(d => { const x = w2sRaw(0, d / 2)[0]; line(x, 0, x, h - PAD_B); });
@@ -6337,7 +6504,7 @@ function drawOtherHead() {
     if (!b.points || b.points.length < 2) return;
     const rapid = b.g === 0 || b.kind === "g30" || b.kind === "g28";
     if (isSprayBlock(b)) drawSprayHalo(b, i <= idx ? 1 : 0.5);
-    drawPolyline(b.points, isSprayBlock(b) ? sprayColor : col, i === idx ? 2.6 : rapid ? 1 : 1.6, rapid ? [7, 5] : [], i === idx ? 1 : i < idx ? 0.72 : 0.3);
+    drawPath(b.points, isSprayBlock(b) ? sprayColor : col, i === idx ? pathW("current") : rapid ? pathW("rapid") : pathW(), rapid ? [7, 5] : [], i === idx ? 1 : i < idx ? 0.72 : 0.3);
   });
   const st = stateAt(tl, s);
   if (st.x != null && st.z != null) { drawRoller(st.z, st.x, st.tool); drawHeadTag(o, st); }
@@ -6658,7 +6825,9 @@ if (DUAL) {
   if (ui.snapOn) setSnapOn(true, { silent: true });
   if ($("followCursor")) $("followCursor").checked = followCursor;
   loadGColors();
+  loadPathPrefs();
   syncColorInputs();
+  syncPathControls();
   (function codeSplitDrag() {
     const el = $("codeSplit");
     if (!el) return;
@@ -6843,6 +7012,14 @@ window.__vf = {
   hasSpray: anySpray,
   defaultGColors: function () { const d = themeGDefaults(); return { 0: d[0], 1: d[1], 2: d[2], 3: d[3] }; },
   loadGColors: loadGColors,
+  pathPrefs: pathPrefs,
+  setPathPrefs: setPathPrefs,
+  resetPathPrefs: resetPathPrefs,
+  pathW: pathW,
+  loadPathPrefs: loadPathPrefs,
+  PATH_W_DEFAULT: PATH_W_DEFAULT,
+  PATH_W_RAPID_DEFAULT: PATH_W_RAPID_DEFAULT,
+  PATH_W_ORIG_DEFAULT: PATH_W_ORIG_DEFAULT,
   zoomAt: zoomAt,
   stateAt: stateAt,
   w2s: w2s,
@@ -6907,6 +7084,9 @@ window.__vf = {
       saveSheet: box("saveSheet"), followCursor: box("followCursor"), tabs: tabs,
       plotLegend: box("plotLegend"), pickInfo: box("pickInfo"), prefsSheet: box("prefsSheet"),
       prefColors: box("prefColors"), colG00: box("colG00"), btnResetColors: box("btnResetColors"),
+      prefPath: box("prefPath"), pathWidth: box("pathWidth"), pathHalo: box("pathHalo"),
+      morePath: box("morePath"), pathWidthMore: box("pathWidthMore"),
+      pathPrefs: pathPrefs(),
       btnGoCode: box("btnGoCode"),
       btnInsertMid: box("btnInsertMid"),
       cursorInfo: box("cursorInfo"),
