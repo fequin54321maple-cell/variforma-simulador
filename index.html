@@ -1368,6 +1368,50 @@
   html.layout-mobile .app.kb-open.tune-typing .edpair,
   html.layout-mobile .app.kb-open.tune-typing .edstatus,
   html.layout-mobile .app.kb-open.tune-typing .head-bar { display: none !important; }
+
+  /* ---- Máquina: enviar / recibir por puerto serie ---- */
+  #serialSheet:not(.show) { display: none; }
+  #serialSheet.show {
+    display: flex; position: fixed; inset: 0; z-index: 45;
+    background: rgba(0,0,0,.45); align-items: flex-end; justify-content: center;
+    padding-left: var(--sal); padding-right: var(--sar);
+  }
+  #serialSheet .sheet {
+    width: 100%; max-width: 600px; box-sizing: border-box;
+    background: var(--bg2); border-top: 1px solid var(--line);
+    border-radius: 16px 16px 0 0;
+    padding: 14px 16px calc(16px + var(--sab));
+    max-height: min(92svh, calc(var(--app-h, 100dvh) - var(--sat)));
+    overflow: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
+  }
+  #serialSheet h2 { margin: 0 0 6px; font-size: 17px; }
+  #serialSheet .pref-sec { margin: 0 0 12px; }
+  #serialSheet .ser-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  #serialSheet .ser-row .btn { min-height: 38px; }
+  #serialSheet .btn.primary:disabled, #serialSheet .btn:disabled { opacity: .45; cursor: not-allowed; }
+  .ser-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px 10px; margin-top: 8px; }
+  .ser-grid label { display: flex; flex-direction: column; gap: 3px; font-size: 12.5px; color: var(--muted); }
+  .ser-grid select, .ser-grid input[type=number] {
+    background: var(--bg3); color: var(--text); border: 1px solid var(--line); border-radius: 6px;
+    min-height: 36px; padding: 4px 6px; font-size: 14px; width: 100%; box-sizing: border-box;
+  }
+  #serialSheet label.chk { display: flex; align-items: center; gap: 8px; min-height: 34px; font-size: 13.5px; }
+  .ser-warn { background: rgba(250,204,21,.12); border: 1px solid rgba(250,204,21,.45); border-radius: 8px; padding: 8px 10px; font-size: 13px; color: var(--text); margin: 0 0 10px; }
+  .ser-status { font-size: 13.5px; margin: 6px 0; min-height: 1.2em; }
+  .ser-status.ok { color: #34d399; } .ser-status.err { color: var(--err, #f87171); } .ser-status.busy { color: var(--accent, #3b9eff); }
+  .ser-port-info { font-size: 12.5px; color: var(--muted); margin: 4px 0 0; }
+  #serProg { width: 100%; height: 10px; margin-top: 8px; }
+  .ser-prog-lbl { font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .ser-log { background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; margin: 6px 0;
+    font: 11.5px/1.35 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; max-height: 190px; min-height: 60px;
+    overflow: auto; white-space: pre-wrap; word-break: break-all; }
+  .ser-log .tx { color: #7dd3fc; } .ser-log .rx { color: #fcd34d; } .ser-log .ok { color: #34d399; } .ser-log .err { color: #f87171; } .ser-log .warn { color: #fbbf24; }
+  .ser-recv-list { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+  .ser-recv-item { border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; background: var(--bg3); }
+  .ser-recv-name { font-weight: 650; font-size: 13.5px; word-break: break-all; }
+  .ser-recv-name span { font-weight: 400; color: var(--muted); }
+  .ser-recv-btns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  html.layout-mobile .hdr-more-menu.open #btnSerial:not([hidden]) { display: flex; width: 100%; }
 </style>
 </head>
 <body>
@@ -1385,6 +1429,7 @@
       <button class="btn" id="btnSave" type="button" title="Descarga con CRLF, F sin decimales y sufijo _edit">💾 <span class="lbl-wide">Guardar .NCD</span><span class="lbl-narrow">Guardar</span></button>
       <button class="btn icon-btn hdr-more-btn" id="btnMore" type="button" title="Más acciones" aria-label="Más acciones" aria-haspopup="true" aria-expanded="false">⋯</button>
       <div class="hdr-more-menu" id="hdrMoreMenu" role="menu" aria-label="Más acciones">
+      <button class="btn" id="btnSerial" type="button" title="Enviar o recibir programas .NCD por el cable serie (Chrome o Edge en computadora)">🔌 Máquina</button>
       <button class="btn" id="btnTheme" type="button" title="Cambiar el color de fondo entre día y noche" aria-label="Color de fondo noche" aria-pressed="true">🌙 Noche</button>
       <div class="more-path" id="morePath">
         <label class="more-path-lab">Grosor
@@ -1617,6 +1662,94 @@
     <button type="button" class="mob-tab" data-mob="data">Datos</button>
   </nav>
   <div class="toast" id="toast"></div>
+  <div class="sheet-back" id="serialSheet" hidden>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="serialSheetTitle">
+      <h2 id="serialSheetTitle">🔌 Máquina: enviar y recibir programas</h2>
+      <p class="ser-warn" id="serNoSupport" hidden>Esta función usa <b>Web Serial</b> y solo funciona en <b>Chrome o Edge de computadora</b> (Windows, Mac o Linux) con el adaptador USB o Bluetooth conectado. En iPhone y iPad no es posible. Abra esta misma página en la laptop con Chrome.</p>
+      <div class="ser-status" id="serStatus" role="status" aria-live="polite"></div>
+      <div class="pref-sec">
+        <h3>Puerto</h3>
+        <div class="ser-row">
+          <button class="btn primary" type="button" id="serConnect">🔌 Conectar puerto</button>
+          <button class="btn" type="button" id="serDisconnect">Desconectar</button>
+        </div>
+        <p class="ser-port-info" id="serPortInfo"></p>
+        <div class="pref-seg" role="group" aria-label="Ajustes rápidos" style="margin-top:8px">
+          <button type="button" data-serpreset="9600E72" title="Programas NC (VF_CNC)">9600 E 7 2 · programas</button>
+          <button type="button" data-serpreset="9600N82" title="Datos binarios de VF_CNC (no programas)">9600 N 8 2</button>
+        </div>
+        <div class="ser-grid">
+          <label>Velocidad (baudios)
+            <select id="serBaud"><option>1200</option><option>2400</option><option>4800</option><option selected>9600</option><option>19200</option><option>38400</option><option>57600</option><option>115200</option></select>
+          </label>
+          <label>Bits de datos
+            <select id="serData"><option value="7">7</option><option value="8">8</option></select>
+          </label>
+          <label>Paridad
+            <select id="serParity"><option value="even">Par (E)</option><option value="none">Ninguna (N)</option><option value="odd">Impar (O)</option></select>
+          </label>
+          <label>Bits de parada
+            <select id="serStop"><option value="2">2</option><option value="1">1</option></select>
+          </label>
+          <label>Control de flujo
+            <select id="serFlow"><option value="hardware">RTS/CTS (cable)</option><option value="none">Ninguno</option></select>
+          </label>
+        </div>
+      </div>
+      <div class="pref-sec">
+        <h3>Protocolo</h3>
+        <div class="ser-grid">
+          <label>Control de la máquina
+            <select id="serProto">
+              <option value="spinuc">SPINUC (como VF_CNC)</option>
+              <option value="spinuc8">SPINUC(8)</option>
+              <option value="fanuc">FANUC (DC2 … % DC4)</option>
+              <option value="plano">Texto tal cual (sin protocolo)</option>
+            </select>
+          </label>
+          <label>Pausa entre líneas (ms)
+            <input type="number" id="serLineDelay" min="0" max="5000" step="10" value="100">
+          </label>
+          <label>Pausa entre caracteres (ms)
+            <input type="number" id="serCharDelay" min="0" max="200" step="1" value="0">
+          </label>
+          <label>Fin de recepción tras silencio (s)
+            <input type="number" id="serIdle" min="1" max="600" step="1" value="8">
+          </label>
+        </div>
+        <div id="serAckRow">
+          <label class="chk"><input type="checkbox" id="serWaitAck" checked> Al enviar: mandar &lt;ENQ&gt;P y esperar &lt;ACK&gt; de la máquina</label>
+          <label class="pref-field" style="max-width:220px">Espera máxima del ACK (s)
+            <input type="number" id="serAckTimeout" min="1" max="600" step="1" value="20" style="background:var(--bg3);color:var(--text);border:1px solid var(--line);border-radius:6px;min-height:34px;padding:4px 6px">
+          </label>
+        </div>
+        <label class="chk"><input type="checkbox" id="serReplyAck" checked> Al recibir: contestar &lt;ACK&gt; cuando la máquina pide permiso (&lt;ENQ&gt;P)</label>
+        <p class="pref-note">Valores tomados del programa VF_CNC de Variforma: 9600 baudios, paridad par, 7 bits, 2 de parada, RTS/CTS y 100 ms entre líneas. Se recuerdan en este aparato.</p>
+      </div>
+      <div class="pref-sec">
+        <h3>Enviar el programa abierto</h3>
+        <p class="pref-note">1) En la máquina: <b>F3 Recibir programa</b>. 2) Aquí: <b>Enviar a máquina</b>.</p>
+        <div class="ser-row">
+          <button class="btn primary" type="button" id="serSend">📤 Enviar a máquina</button>
+          <button class="btn primary" type="button" id="serRecv">📥 Recibir de máquina</button>
+          <button class="btn" type="button" id="serCancel" hidden>⏹ Cancelar</button>
+        </div>
+        <p class="pref-note" style="margin-top:8px">Para recibir: toque <b>Recibir de máquina</b> y luego en la máquina <b>F5 Enviar programa</b> (999 + SET manda todos). Lo recibido se abre en el editor y se puede guardar como .NCD.</p>
+        <progress id="serProg" max="1" value="0" hidden></progress>
+        <div class="ser-prog-lbl" id="serProgLbl"></div>
+        <div class="ser-recv-list" id="serRecvList" hidden></div>
+      </div>
+      <div class="pref-sec">
+        <h3>Registro</h3>
+        <pre class="ser-log" id="serLog" aria-label="Registro del puerto serie"></pre>
+        <div class="ser-row">
+          <button class="btn" type="button" id="serCopyLog">📋 Copiar registro</button>
+          <button class="btn" type="button" id="serClearLog">Borrar</button>
+          <button class="btn" type="button" id="serClose" style="margin-left:auto">Cerrar</button>
+        </div>
+      </div>
+    </div>
+  </div>
   <div class="sheet-back" id="saveSheet" hidden>
     <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="saveSheetTitle">
       <h2 id="saveSheetTitle">Guardar programa</h2>
@@ -7134,6 +7267,626 @@ window.__vf = {
   setMoreMenu: setMoreMenu,
   syncSelDock: syncSelDock
 };
+</script>
+<script>
+/* ---------- Máquina: enviar / recibir programas por puerto serie (Web Serial) ----------
+   Protocolo tomado de VF_CNC 1.2.3 (Nihon Spindle): COM 9600,E,7,2, Handshaking RTS/CTS,
+   SPINUC: <ENQ>P CRLF -> espera <ACK> -> "%" -> líneas CRLF (100 ms c/u) -> "%".
+   FANUC: <DC2>"% " LF -> líneas LF -> "%"<DC4>. Recepción: <ENQ>P -> se contesta <ACK> CRLF -> "%" ... "%". */
+/*VFSERIAL-PROTO-BEGIN*/
+var VFSerialProto = (function () {
+  "use strict";
+  var C = { NUL: 0, ENQ: 5, ACK: 6, LF: 10, CR: 13, DC1: 17, DC2: 18, DC3: 19, DC4: 20, NAK: 21, DEL: 127 };
+  var CTRL_NAMES = { 0: "NUL", 2: "STX", 3: "ETX", 4: "EOT", 5: "ENQ", 6: "ACK", 10: "LF", 13: "CR", 17: "DC1", 18: "DC2", 19: "DC3", 20: "DC4", 21: "NAK", 127: "DEL" };
+  var PROTOCOLS = {
+    spinuc: { label: "SPINUC (como VF_CNC)", afterPctMs: 100 },
+    spinuc8: { label: "SPINUC(8)", afterPctMs: 500 },
+    fanuc: { label: "FANUC (DC2 … % DC4)" },
+    plano: { label: "Texto tal cual" }
+  };
+  var PRESETS = {
+    "9600E72": { baudRate: 9600, dataBits: 7, parity: "even", stopBits: 2, flowControl: "hardware" },
+    "9600N82": { baudRate: 9600, dataBits: 8, parity: "none", stopBits: 2, flowControl: "hardware" }
+  };
+  var DEFAULTS = {
+    preset: "9600E72", baudRate: 9600, dataBits: 7, parity: "even", stopBits: 2, flowControl: "hardware",
+    protocol: "spinuc", waitAck: true, ackTimeoutS: 20, lineDelayMs: 100, charDelayMs: 0,
+    idleEndS: 8, replyAck: true
+  };
+  function normCfg(c) {
+    var o = {}, k;
+    for (k in DEFAULTS) o[k] = DEFAULTS[k];
+    if (c) for (k in DEFAULTS) if (c[k] !== undefined && c[k] !== null && c[k] !== "") o[k] = c[k];
+    o.baudRate = parseInt(o.baudRate, 10) || 9600;
+    o.dataBits = parseInt(o.dataBits, 10) === 8 ? 8 : 7;
+    o.stopBits = parseInt(o.stopBits, 10) === 1 ? 1 : 2;
+    o.parity = (o.parity === "none" || o.parity === "odd") ? o.parity : "even";
+    o.flowControl = o.flowControl === "none" ? "none" : "hardware";
+    if (!PROTOCOLS[o.protocol]) o.protocol = "spinuc";
+    o.waitAck = !!o.waitAck; o.replyAck = !!o.replyAck;
+    o.ackTimeoutS = Math.min(600, Math.max(1, Number(o.ackTimeoutS) || 20));
+    o.lineDelayMs = Math.min(5000, Math.max(0, Number(o.lineDelayMs) || 0));
+    o.charDelayMs = Math.min(200, Math.max(0, Number(o.charDelayMs) || 0));
+    o.idleEndS = Math.min(600, Math.max(1, Number(o.idleEndS) || 8));
+    var pk = null;
+    for (k in PRESETS) {
+      var p = PRESETS[k];
+      if (p.baudRate === o.baudRate && p.dataBits === o.dataBits && p.parity === o.parity && p.stopBits === o.stopBits) pk = k;
+    }
+    o.preset = pk || "custom";
+    return o;
+  }
+  function portOptions(c) {
+    c = normCfg(c);
+    return { baudRate: c.baudRate, dataBits: c.dataBits, stopBits: c.stopBits, parity: c.parity, flowControl: c.flowControl, bufferSize: 8192 };
+  }
+  function cfgLabel(c) {
+    c = normCfg(c);
+    return c.baudRate + " " + ({ even: "E", odd: "O", none: "N" })[c.parity] + " " + c.dataBits + " " + c.stopBits +
+      (c.flowControl === "hardware" ? " · RTS/CTS" : " · sin control de flujo");
+  }
+  /* Solo ASCII de 7 bits: lo demás se cambia por "?" y se cuenta. */
+  function toAscii(str, stats) {
+    var s = String(str == null ? "" : str), out = new Uint8Array(s.length);
+    for (var i = 0; i < s.length; i++) {
+      var c = s.charCodeAt(i);
+      if (c > 127) { c = 63; if (stats) stats.nonAscii = (stats.nonAscii || 0) + 1; }
+      out[i] = c;
+    }
+    return out;
+  }
+  function visible(bytes) {
+    var s = "";
+    for (var i = 0; i < bytes.length; i++) {
+      var b = bytes[i] & 0x7f;
+      if (b >= 32 && b < 127) s += String.fromCharCode(b);
+      else s += "<" + (CTRL_NAMES[b] || ("x" + b.toString(16).toUpperCase())) + ">";
+    }
+    return s;
+  }
+  /* Líneas como las manda VF_CNC: sin sangría, sin vacías ni "%", "N0070  M98" -> "N0070 M98",
+     "O2560 NOMBRE" -> "O2560" + "NOMBRE". */
+  function cleanLines(text) {
+    var out = [];
+    String(text == null ? "" : text).split(/\r\n|\r|\n/).forEach(function (raw) {
+      var s = raw.replace(/\t/g, " ").replace(/[\x00-\x1f\x7f]/g, "").trim();
+      if (!s || s === "%") return;
+      var om = s.match(/^(O\d+)\s+([^(\s].*)$/);
+      if (om) { out.push(om[1]); out.push(om[2].trim()); return; }
+      var nm = s.match(/^(\/?N\d+)\s+(.*)$/);
+      if (nm) s = nm[1] + " " + nm[2];
+      else if (/^\/\s+\S/.test(s)) s = "/" + s.replace(/^\/\s+/, "");
+      out.push(s);
+    });
+    return out;
+  }
+  function buildSendPlan(text, cfg) {
+    var c = normCfg(cfg), stats = { nonAscii: 0 }, steps = [], lines, ld = c.lineDelayMs;
+    function w(s, delayMs, label, isLine) {
+      steps.push({ kind: "write", text: s, bytes: toAscii(s, stats), delayMs: delayMs, label: label == null ? s : label, line: !!isLine });
+    }
+    if (c.protocol === "plano") {
+      lines = String(text == null ? "" : text).split(/\r\n|\r|\n/);
+      while (lines.length && lines[lines.length - 1] === "") lines.pop();
+      lines.forEach(function (l) { w(l + "\r\n", ld, l, true); });
+    } else if (c.protocol === "fanuc") {
+      lines = cleanLines(text);
+      w("\x12% \n", ld, "<DC2>% ");
+      lines.forEach(function (l) { w(l + "\n", ld, l, true); });
+      w("%\x14", 0, "%<DC4>");
+    } else {
+      lines = cleanLines(text);
+      if (c.waitAck) {
+        w("\x05P\r\n", 0, "<ENQ>P");
+        steps.push({ kind: "waitAck", timeoutMs: c.ackTimeoutS * 1000 });
+      }
+      w("%\r\n", PROTOCOLS[c.protocol].afterPctMs, "%");
+      lines.forEach(function (l) { w(l + "\r\n", ld, l, true); });
+      w("%\r\n", 0, "%");
+    }
+    var total = 0; steps.forEach(function (st) { if (st.bytes) total += st.bytes.length; });
+    var estMs = 0; steps.forEach(function (st) { if (st.bytes) estMs += st.bytes.length * (1 + c.dataBits + (c.parity === "none" ? 0 : 1) + c.stopBits) * 1000 / c.baudRate + st.delayMs; });
+    return { steps: steps, lines: lines, lineCount: lines.length, totalBytes: total, nonAscii: stats.nonAscii, estSeconds: estMs / 1000, cfg: c };
+  }
+  function planBytes(plan) {
+    var n = 0, i, j;
+    plan.steps.forEach(function (st) { if (st.bytes) n += st.bytes.length; });
+    var out = new Uint8Array(n), o = 0;
+    for (i = 0; i < plan.steps.length; i++) { var b = plan.steps[i].bytes; if (!b) continue; for (j = 0; j < b.length; j++) out[o++] = b[j]; }
+    return out;
+  }
+  /* Recepción: separa líneas (CR/LF), quita paridad (bit 7), NUL y DEL, detecta <ENQ>x, <DC2>, "%", <DC4>. */
+  function createRxParser() {
+    var buf = "", started = false, ended = false, endReason = "", lines = [], enqPending = false, bytes = 0, enqs = [];
+    var events = [];
+    function emitLine(s) {
+      if (enqPending) { enqPending = false; var code = s.trim().charAt(0) || ""; enqs.push(code); events.push({ type: "enq", code: code }); return; }
+      var t = s.replace(/\x7f/g, " ").trim();
+      if (!t) return;
+      if (t.charAt(0) === "%") {
+        if (!started) { started = true; events.push({ type: "start", by: "%" }); }
+        else if (lines.length) { ended = true; endReason = "%"; events.push({ type: "end", reason: "%" }); }
+        return;
+      }
+      if (!started) { started = true; events.push({ type: "start", by: "texto" }); }
+      lines.push(t); events.push({ type: "line", text: t, n: lines.length });
+    }
+    function push(chunk) {
+      events = [];
+      for (var i = 0; i < chunk.length && !ended; i++) {
+        var b = chunk[i] & 0x7f; bytes++;
+        if (b === C.ENQ) { if (buf.trim()) emitLine(buf); buf = ""; enqPending = true; continue; }
+        if (b === C.DC2) { if (!started) { started = true; events.push({ type: "start", by: "DC2" }); } continue; }
+        if (b === C.DC4) {
+          if (buf.trim()) emitLine(buf); buf = "";
+          if (started && !ended) { ended = true; endReason = "DC4"; events.push({ type: "end", reason: "DC4" }); }
+          continue;
+        }
+        if (b === C.LF || b === C.CR) { if (buf.length || enqPending) emitLine(buf); buf = ""; continue; }
+        if (b === 9) { buf += " "; continue; }
+        if (b < 32) continue;
+        if (b === C.DEL && !buf.length) continue;
+        buf += String.fromCharCode(b);
+      }
+      return events;
+    }
+    function finish() {
+      if (!ended && buf.trim() && !enqPending) emitLine(buf);
+      buf = "";
+      return result();
+    }
+    function result() {
+      return { started: started, ended: ended, endReason: endReason, lines: lines.slice(), bytes: bytes, enqs: enqs.slice() };
+    }
+    return { push: push, finish: finish, result: result, get started() { return started; }, get ended() { return ended; } };
+  }
+  function isNBlock(l) { return /^\/?N\d{2,5}(\s|$)/.test(l); }
+  function splitReceived(lines) {
+    var progs = [], cur = null, expectName = false;
+    (lines || []).forEach(function (l) {
+      var om = l.match(/^O(\d+)(?:\s+(.*))?$/);
+      if (om) {
+        var rest = (om[2] || "").trim();
+        cur = { o: om[1], name: rest, lines: [] }; progs.push(cur);
+        expectName = !rest;
+        return;
+      }
+      if (!cur) { cur = { o: "", name: "", lines: [] }; progs.push(cur); expectName = false; }
+      if (expectName) { expectName = false; if (!isNBlock(l)) { cur.name = l; return; } }
+      cur.lines.push(l);
+    });
+    return progs;
+  }
+  function callsProgram(prog, num) {
+    var re = new RegExp("M98\\s*P0*" + num + "(?!\\d)");
+    return prog.lines.some(function (l) { return re.test(l); });
+  }
+  function groupPrograms(lines) {
+    var progs = splitReceived(lines), groups = [];
+    progs.forEach(function (p) {
+      var g = groups[groups.length - 1], n = parseInt(p.o, 10);
+      if (g && p.o && g.progs.some(function (q) { return callsProgram(q, n); })) g.progs.push(p);
+      else groups.push({ progs: [p] });
+    });
+    return groups.map(function (g) {
+      var first = g.progs[0];
+      var stem = (first.name || (first.o ? "O" + first.o : "recibido")).replace(/[^A-Za-z0-9_\-]+/g, "_").replace(/^_+|_+$/g, "") || "recibido";
+      var nl = g.progs.reduce(function (a, p) { return a + p.lines.length; }, 0);
+      return { progs: g.progs, name: stem + ".NCD", stem: stem, lineCount: nl,
+        label: g.progs.map(function (p) { return (p.o ? "O" + p.o : "(sin O)") + (p.name ? " " + p.name : ""); }).join(" + "),
+        text: toNcd(g.progs) };
+    });
+  }
+  function fmtBlock(l) {
+    var m = l.match(/^(\/?N\d+)\s*(.*)$/);
+    if (!m) return l;
+    return m[2] ? (m[1] + " " + (m[1].length < 6 ? " " : "")) + m[2] : m[1];
+  }
+  /* Formato .NCD de VF_CNC: línea vacía, O y nombre con 7 espacios, "N0070  código", "/N0030 código", "%" al final, CRLF. */
+  function toNcd(progs) {
+    var out = [""];
+    progs.forEach(function (p) {
+      if (p.o) out.push("       O" + p.o);
+      if (p.name) out.push("       " + p.name);
+      p.lines.forEach(function (l) { out.push(fmtBlock(l)); });
+    });
+    out.push("%");
+    return out.join("\r\n") + "\r\n";
+  }
+  return {
+    C: C, PROTOCOLS: PROTOCOLS, PRESETS: PRESETS, DEFAULTS: DEFAULTS, normCfg: normCfg, portOptions: portOptions, cfgLabel: cfgLabel,
+    toAscii: toAscii, visible: visible, cleanLines: cleanLines, buildSendPlan: buildSendPlan, planBytes: planBytes,
+    createRxParser: createRxParser, splitReceived: splitReceived, groupPrograms: groupPrograms, toNcd: toNcd, fmtBlock: fmtBlock
+  };
+})();
+if (typeof module !== "undefined" && module.exports) module.exports = VFSerialProto;
+/*VFSERIAL-PROTO-END*/
+
+(function vfSerialUi() {
+  "use strict";
+  if (typeof document === "undefined") return;
+  var P = VFSerialProto;
+  var sheet = $("serialSheet"), btnOpenSheet = $("btnSerial");
+  if (!sheet) return;
+  if (DUAL) { if (btnOpenSheet) btnOpenSheet.hidden = true; return; }
+  var supported = typeof navigator !== "undefined" && !!navigator.serial && (window.isSecureContext !== false);
+  var cfg = P.normCfg((uiState() || {}).serial);
+  var port = null, openCfgKey = "", busy = "", cancelReq = false, pump = null, curWriter = null, logLines = [], received = [];
+  var ackCount = 0, cancelWaiters = [];
+
+  function el(id) { return $(id); }
+  function saveCfg() { saveUi({ serial: cfg }); }
+  function nowStr() { var d = new Date(); return d.toLocaleTimeString("es", { hour12: false }); }
+  function log(msg, cls) {
+    logLines.push({ t: nowStr(), m: String(msg), c: cls || "" });
+    if (logLines.length > 600) logLines.splice(0, logLines.length - 600);
+    renderLog();
+  }
+  var logTimer = 0;
+  function renderLog() {
+    if (logTimer) return;
+    logTimer = setTimeout(function () {
+      logTimer = 0;
+      var pre = el("serLog"); if (!pre) return;
+      pre.innerHTML = logLines.map(function (l) { return '<span class="' + l.c + '">' + escapeHtml(l.t + "  " + l.m) + "</span>"; }).join("\n");
+      pre.scrollTop = pre.scrollHeight;
+    }, 60);
+  }
+  function setStatus(msg, kind) {
+    var s = el("serStatus"); if (!s) return;
+    s.textContent = msg; s.className = "ser-status" + (kind ? " " + kind : "");
+  }
+  function setProgress(frac, label) {
+    var p = el("serProg"), l = el("serProgLbl");
+    if (p) { p.hidden = frac == null; if (frac != null) p.value = Math.max(0, Math.min(1, frac)); }
+    if (l) l.textContent = label || "";
+  }
+  function portName() {
+    if (!port) return "";
+    var i = {}; try { i = port.getInfo ? port.getInfo() : {}; } catch (e) {}
+    if (i.usbVendorId != null) return "USB " + i.usbVendorId.toString(16).padStart(4, "0").toUpperCase() + ":" + (i.usbProductId != null ? i.usbProductId.toString(16).padStart(4, "0").toUpperCase() : "?");
+    if (i.bluetoothServiceClassId) return "Bluetooth";
+    return "puerto serie";
+  }
+  function isOpen() { return !!(port && (port.readable || port.writable)); }
+  function refreshUi() {
+    var conn = !!port;
+    el("serNoSupport").hidden = supported;
+    ["serConnect", "serSend", "serRecv"].forEach(function (id) { var b = el(id); if (b) b.disabled = !supported || !!busy; });
+    var dis = el("serDisconnect"); if (dis) dis.disabled = !conn || !!busy;
+    var c = el("serCancel"); if (c) c.hidden = !busy;
+    var sendB = el("serSend"), recvB = el("serRecv");
+    if (sendB) sendB.disabled = !supported || !!busy || !conn;
+    if (recvB) recvB.disabled = !supported || !!busy || !conn;
+    el("serConnect").textContent = conn ? "🔌 Cambiar puerto" : "🔌 Conectar puerto";
+    var info = el("serPortInfo");
+    if (info) info.textContent = !supported ? "No disponible en este navegador." :
+      conn ? ("Puerto: " + portName() + (isOpen() ? " · abierto " + P.cfgLabel(cfg) : " · listo")) : "Sin puerto. Toque «Conectar puerto» y elija el adaptador USB o Bluetooth.";
+    ["serBaud", "serData", "serParity", "serStop", "serFlow", "serProto"].forEach(function (id) { var x = el(id); if (x) x.disabled = !!busy; });
+    sheet.querySelectorAll("[data-serpreset]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.serpreset === cfg.preset)); b.disabled = !!busy; });
+    var ackRow = el("serAckRow"); if (ackRow) ackRow.hidden = !(cfg.protocol === "spinuc" || cfg.protocol === "spinuc8");
+  }
+  function syncInputs() {
+    el("serBaud").value = String(cfg.baudRate);
+    el("serData").value = String(cfg.dataBits);
+    el("serParity").value = cfg.parity;
+    el("serStop").value = String(cfg.stopBits);
+    el("serFlow").value = cfg.flowControl;
+    el("serProto").value = cfg.protocol;
+    el("serWaitAck").checked = cfg.waitAck;
+    el("serAckTimeout").value = String(cfg.ackTimeoutS);
+    el("serLineDelay").value = String(cfg.lineDelayMs);
+    el("serCharDelay").value = String(cfg.charDelayMs);
+    el("serIdle").value = String(cfg.idleEndS);
+    el("serReplyAck").checked = cfg.replyAck;
+    refreshUi();
+  }
+  function readInputs() {
+    cfg = P.normCfg({
+      baudRate: el("serBaud").value, dataBits: el("serData").value, parity: el("serParity").value, stopBits: el("serStop").value,
+      flowControl: el("serFlow").value, protocol: el("serProto").value, waitAck: el("serWaitAck").checked,
+      ackTimeoutS: el("serAckTimeout").value, lineDelayMs: el("serLineDelay").value, charDelayMs: el("serCharDelay").value,
+      idleEndS: el("serIdle").value, replyAck: el("serReplyAck").checked
+    });
+    saveCfg(); refreshUi();
+  }
+  function applyPreset(key) {
+    var p = P.PRESETS[key]; if (!p) return;
+    cfg = P.normCfg(Object.assign({}, cfg, p)); saveCfg(); syncInputs();
+    log("Ajuste: " + P.cfgLabel(cfg));
+  }
+  function sleep(ms) {
+    return new Promise(function (res, rej) {
+      var t = setTimeout(function () { done(); res(); }, ms);
+      var w = function () { clearTimeout(t); done(); rej(new Error("cancelado")); };
+      function done() { var i = cancelWaiters.indexOf(w); if (i >= 0) cancelWaiters.splice(i, 1); }
+      cancelWaiters.push(w);
+      if (cancelReq) w();
+    });
+  }
+  async function ensureOpen() {
+    if (!port) throw new Error("Primero conecte el puerto (botón «Conectar puerto»).");
+    var opts = P.portOptions(cfg), key = JSON.stringify(opts);
+    if (isOpen() && key === openCfgKey) return;
+    if (isOpen()) { try { await port.close(); } catch (e) {} }
+    await port.open(opts);
+    openCfgKey = key;
+    try { if (port.setSignals) await port.setSignals({ dataTerminalReady: true, requestToSend: true }); } catch (e) {}
+    log("Puerto abierto: " + portName() + " · " + P.cfgLabel(cfg));
+  }
+  async function closePort() {
+    if (!port) return;
+    try { if (isOpen()) await port.close(); } catch (e) {}
+    openCfgKey = "";
+  }
+  function startPump(onData) {
+    var stopped = false, reader = null;
+    var done = (async function () {
+      while (!stopped && port && port.readable) {
+        try {
+          reader = port.readable.getReader();
+          while (!stopped) {
+            var r = await reader.read();
+            if (r.done) break;
+            if (r.value && r.value.length) { try { onData(r.value); } catch (e) { log("! " + (e && e.message || e), "err"); } }
+          }
+        } catch (e) {
+          if (!stopped) log("! Error de lectura (" + ((e && e.name) || "error") + "): " + ((e && e.message) || e) + ". Revise velocidad/paridad.", "err");
+        } finally {
+          try { reader && reader.releaseLock(); } catch (e2) {}
+          reader = null;
+        }
+        if (!stopped) await new Promise(function (r) { setTimeout(r, 30); });
+      }
+    })();
+    return {
+      stop: async function () {
+        stopped = true;
+        try { if (reader) await reader.cancel(); } catch (e) {}
+        try { await done; } catch (e) {}
+      }
+    };
+  }
+  async function writeBytes(bytes) {
+    if (!port || !port.writable) throw new Error("El puerto no está abierto.");
+    var w = port.writable.getWriter(); curWriter = w;
+    var slow = setTimeout(function () { log("… la máquina no recibe (CTS apagado). ¿Está la máquina en F3 Recibir? ¿Cable bien conectado?", "warn"); }, 4000);
+    try {
+      if (cfg.charDelayMs > 0) {
+        for (var i = 0; i < bytes.length; i++) {
+          if (cancelReq) throw new Error("cancelado");
+          await w.write(bytes.subarray(i, i + 1));
+          await sleep(cfg.charDelayMs);
+        }
+      } else {
+        await w.write(bytes);
+      }
+    } finally {
+      clearTimeout(slow);
+      try { w.releaseLock(); } catch (e) {}
+      curWriter = null;
+    }
+  }
+  function rxLog(chunk) { log("← " + P.visible(chunk), "rx"); }
+  function currentText() {
+    var src = (typeof accepted === "string" && accepted) ? accepted : ed.value;
+    return src || "";
+  }
+  function firstOLabel(text) {
+    var m = String(text).match(/^\s*(O\d+)\s*$/m) || String(text).match(/\b(O\d{3,5})\b/);
+    return m ? m[1] : originalName;
+  }
+  async function doConnect() {
+    if (!supported) return;
+    try {
+      var p = await navigator.serial.requestPort();
+      if (port && p !== port) await closePort();
+      port = p; openCfgKey = "";
+      await ensureOpen();
+      setStatus("Conectado a " + portName() + ".", "ok");
+    } catch (e) {
+      if (e && e.name === "NotFoundError") { setStatus("No se eligió ningún puerto.", ""); }
+      else { setStatus("No se pudo abrir el puerto: " + ((e && e.message) || e), "err"); log("! " + ((e && e.message) || e), "err"); }
+    }
+    refreshUi();
+  }
+  async function doDisconnect() {
+    await closePort();
+    try { if (port && port.forget) { /* no olvidar el permiso: solo cerrar */ } } catch (e) {}
+    port = null; setStatus("Puerto cerrado.", ""); refreshUi();
+  }
+  async function doSend() {
+    if (busy) return;
+    if (typeof hasPending === "function" && hasPending()) {
+      setStatus("Hay cambios sin aceptar. Acéptelos (o cancélelos) antes de enviar a la máquina.", "err"); return;
+    }
+    var src = currentText();
+    if (!src.trim()) { setStatus("No hay programa abierto para enviar.", "err"); return; }
+    if (/PLACEHOLDER/i.test(src) || (typeof isGenerated === "function" && isGenerated(src))) {
+      setStatus("Este programa tiene valores PLACEHOLDER (no reales): no se envía a la máquina.", "err"); return;
+    }
+    var text = (typeof formatForSave === "function") ? formatForSave(src).text : src;
+    var plan = P.buildSendPlan(text, cfg);
+    if (!plan.lineCount) { setStatus("El programa no tiene líneas para enviar.", "err"); return; }
+    var errs = (typeof findings !== "undefined" && findings) ? findings.filter(function (f) { return f.level === "error"; }).length : 0;
+    var label = firstOLabel(text);
+    var msg = "¿Enviar " + label + " (" + plan.lineCount + " líneas, ~" + Math.ceil(plan.estSeconds) + " s) a la máquina?\n\n" +
+      "Antes, en la máquina: F3 «Recibir programa».\nPuerto: " + P.cfgLabel(cfg) + " · " + P.PROTOCOLS[cfg.protocol].label +
+      (errs ? "\n\nAtención: el revisor marca " + errs + " error(es)." : "") +
+      (plan.nonAscii ? "\n\nAtención: " + plan.nonAscii + " carácter(es) no ASCII se mandan como «?»." : "");
+    if (!confirm(msg)) return;
+    busy = "send"; cancelReq = false; refreshUi();
+    setStatus("Enviando " + label + "…", "busy");
+    var sentLines = 0, t0 = Date.now();
+    try {
+      await ensureOpen();
+      pump = startPump(function (chunk) {
+        rxLog(chunk);
+        for (var i = 0; i < chunk.length; i++) if ((chunk[i] & 0x7f) === P.C.ACK) ackCount++;
+      });
+      log("Enviar " + label + ": " + plan.lineCount + " líneas, " + plan.totalBytes + " bytes, " + P.PROTOCOLS[cfg.protocol].label);
+      var ackBase = ackCount;
+      for (var s = 0; s < plan.steps.length; s++) {
+        var st = plan.steps[s];
+        if (cancelReq) throw new Error("cancelado");
+        if (st.kind === "waitAck") {
+          setProgress(0, "Esperando que la máquina conteste (ACK)…");
+          log("… esperando <ACK> de la máquina (hasta " + Math.round(st.timeoutMs / 1000) + " s)");
+          var lim = Date.now() + st.timeoutMs;
+          while (ackCount <= ackBase) {
+            if (cancelReq) throw new Error("cancelado");
+            if (Date.now() > lim) throw new Error("La máquina no contestó <ACK>. Ponga la máquina en F3 «Recibir programa» y vuelva a enviar, o desmarque «Esperar ACK».");
+            await sleep(50);
+          }
+          log("✓ <ACK> recibido", "ok");
+          continue;
+        }
+        if (s + 1 < plan.steps.length && plan.steps[s + 1].kind === "waitAck") ackBase = ackCount;
+        await writeBytes(st.bytes);
+        log("→ " + P.visible(st.bytes), "tx");
+        if (st.line) { sentLines++; setProgress(sentLines / plan.lineCount, "Línea " + sentLines + " de " + plan.lineCount); }
+        if (st.delayMs) await sleep(st.delayMs);
+      }
+      await sleep(300);
+      var secs = ((Date.now() - t0) / 1000).toFixed(1);
+      setProgress(1, "Enviado: " + plan.lineCount + " líneas en " + secs + " s");
+      setStatus("✓ " + label + " enviado (" + plan.lineCount + " líneas). Revise en la máquina con F1 «Programa».", "ok");
+      log("✓ Envío terminado en " + secs + " s", "ok");
+      toast("Programa enviado a la máquina (" + plan.lineCount + " líneas).", 4000);
+    } catch (e) {
+      var m = (e && e.message) || String(e);
+      if (m === "cancelado") { setStatus("Envío cancelado en la línea " + sentLines + ".", "err"); log("✕ Envío cancelado", "err"); }
+      else { setStatus("Error al enviar: " + m, "err"); log("! " + m, "err"); }
+    } finally {
+      if (pump) { await pump.stop(); pump = null; }
+      busy = ""; cancelReq = false; refreshUi();
+    }
+  }
+  async function doReceive() {
+    if (busy) return;
+    busy = "recv"; cancelReq = false; refreshUi();
+    var parser = P.createRxParser(), lastRx = 0, endReason = "", t0 = Date.now(), lineN = 0;
+    setProgress(null, "");
+    setStatus("Esperando datos… Ahora en la máquina: F5 «Enviar programa» (999 + SET manda todos).", "busy");
+    log("Recibir: esperando a la máquina · " + P.cfgLabel(cfg));
+    try {
+      await ensureOpen();
+      pump = startPump(function (chunk) {
+        lastRx = Date.now();
+        rxLog(chunk);
+        var evs = parser.push(chunk);
+        evs.forEach(function (ev) {
+          if (ev.type === "enq") {
+            if (ev.code === "P") {
+              if (cfg.replyAck) {
+                writeBytes(P.toAscii("\x06\r\n")).then(function () { log("→ <ACK><CR><LF>", "tx"); }).catch(function (e) { log("! No se pudo contestar ACK: " + e.message, "err"); });
+              } else log("(no se contesta ACK: opción apagada)", "warn");
+            } else if (ev.code === "H") {
+              log("! La máquina pidió mandar datos «H» (puntos/datos, formato binario N,8,2), no un programa. Eso no se puede recibir aquí.", "err");
+            } else log("! Petición <ENQ>" + ev.code + " desconocida.", "warn");
+          } else if (ev.type === "start") {
+            setStatus("Recibiendo…", "busy");
+          } else if (ev.type === "line") {
+            lineN = ev.n;
+            setProgress(null, "Recibidas " + ev.n + " líneas");
+            var lbl = el("serProgLbl"); if (lbl) lbl.textContent = "Recibidas " + ev.n + " líneas";
+          }
+        });
+      });
+      while (true) {
+        if (parser.ended) { endReason = "fin («%» o DC4)"; break; }
+        if (cancelReq) { endReason = "detenido"; break; }
+        if (parser.started && lastRx && Date.now() - lastRx > cfg.idleEndS * 1000) { endReason = "silencio de " + cfg.idleEndS + " s"; break; }
+        await new Promise(function (r) { setTimeout(r, 150); });
+      }
+    } catch (e) {
+      endReason = "error: " + ((e && e.message) || e);
+      log("! " + endReason, "err");
+    } finally {
+      if (pump) { await pump.stop(); pump = null; }
+      busy = ""; cancelReq = false; refreshUi();
+    }
+    var res = parser.finish();
+    log("Recepción terminada (" + endReason + "): " + res.lines.length + " líneas, " + res.bytes + " bytes en " + ((Date.now() - t0) / 1000).toFixed(1) + " s", res.lines.length ? "ok" : "warn");
+    if (!res.lines.length) { setStatus("No llegó ningún programa (" + endReason + ").", "err"); return; }
+    received = P.groupPrograms(res.lines);
+    renderReceived();
+    if (received.length) {
+      openReceived(0, true);
+      setStatus("✓ Recibido: " + received.length + " archivo(s), " + res.lines.length + " líneas. El primero quedó abierto en el editor; guárdelo como .NCD.", "ok");
+    }
+  }
+  function renderReceived() {
+    var box = el("serRecvList"); if (!box) return;
+    if (!received.length) { box.innerHTML = ""; box.hidden = true; return; }
+    box.hidden = false;
+    box.innerHTML = received.map(function (g, i) {
+      return '<div class="ser-recv-item"><div class="ser-recv-name">' + escapeHtml(g.name) + '<span> · ' + escapeHtml(g.label) + " · " + g.lineCount + ' líneas</span></div>' +
+        '<div class="ser-recv-btns"><button class="btn" type="button" data-seropen="' + i + '">Abrir en el editor</button>' +
+        '<button class="btn" type="button" data-sersave="' + i + '">💾 Guardar .NCD</button></div></div>';
+    }).join("") + (received.length > 1 ? '<button class="btn" type="button" id="serSaveAll">💾 Guardar todos (' + received.length + ")</button>" : "");
+  }
+  function openReceived(i, auto) {
+    var g = received[i]; if (!g) return;
+    if (!auto && typeof hasPending === "function" && hasPending() && !confirm("Hay cambios sin aceptar en el editor. ¿Abrir el programa recibido de todos modos?")) return;
+    openProgram(g.text, g.name, false);
+    toast("Abierto " + g.name + " (recibido de la máquina).", 3500);
+  }
+  function saveReceived(i) {
+    var g = received[i]; if (!g) return;
+    downloadBlob(new Blob([g.text], { type: "text/plain;charset=utf-8" }), g.name);
+    toast("Guardado " + g.name + " (CRLF).", 3000);
+  }
+  function openSheet() {
+    if (typeof setMoreMenu === "function") setMoreMenu(false);
+    sheet.hidden = false; sheet.classList.add("show");
+    syncInputs();
+    if (!supported) setStatus("Este navegador no tiene Web Serial.", "err");
+  }
+  function closeSheet() { sheet.classList.remove("show"); sheet.hidden = true; }
+
+  /* ---- eventos ---- */
+  if (btnOpenSheet) btnOpenSheet.addEventListener("click", openSheet);
+  el("serClose").addEventListener("click", closeSheet);
+  sheet.addEventListener("click", function (ev) { if (ev.target === sheet && !busy) closeSheet(); });
+  el("serConnect").addEventListener("click", doConnect);
+  el("serDisconnect").addEventListener("click", doDisconnect);
+  el("serSend").addEventListener("click", doSend);
+  el("serRecv").addEventListener("click", doReceive);
+  el("serCancel").addEventListener("click", function () {
+    cancelReq = true;
+    cancelWaiters.slice().forEach(function (w) { try { w(); } catch (e) {} });
+    if (curWriter) { try { curWriter.abort(); } catch (e) {} }
+  });
+  el("serCopyLog").addEventListener("click", function () {
+    copyText(logLines.map(function (l) { return l.t + "  " + l.m; }).join("\n")).then(function (ok) { toast(ok ? "Registro copiado." : "No se pudo copiar."); });
+  });
+  el("serClearLog").addEventListener("click", function () { logLines = []; renderLog(); });
+  ["serBaud", "serData", "serParity", "serStop", "serFlow", "serProto", "serWaitAck", "serAckTimeout", "serLineDelay", "serCharDelay", "serIdle", "serReplyAck"].forEach(function (id) {
+    el(id).addEventListener("change", readInputs);
+  });
+  sheet.querySelectorAll("[data-serpreset]").forEach(function (b) { b.addEventListener("click", function () { applyPreset(b.dataset.serpreset); }); });
+  el("serRecvList").addEventListener("click", function (ev) {
+    var t = ev.target.closest("button"); if (!t) return;
+    if (t.dataset.seropen != null) openReceived(+t.dataset.seropen);
+    else if (t.dataset.sersave != null) saveReceived(+t.dataset.sersave);
+    else if (t.id === "serSaveAll") received.forEach(function (g, i) { setTimeout(function () { saveReceived(i); }, i * 400); });
+  });
+  document.addEventListener("keydown", function (ev) { if (ev.key === "Escape" && sheet.classList.contains("show") && !busy) closeSheet(); });
+  if (supported) {
+    try {
+      navigator.serial.addEventListener("disconnect", function (ev) {
+        if (port && ev.target === port) { log("! El adaptador se desconectó.", "err"); port = null; openCfgKey = ""; setStatus("Adaptador desconectado.", "err"); refreshUi(); }
+      });
+      navigator.serial.getPorts().then(function (ps) { if (ps && ps.length && !port) { port = ps[0]; refreshUi(); } }).catch(function () {});
+    } catch (e) {}
+  }
+  syncInputs();
+  if (!supported) setStatus("Este navegador no tiene Web Serial.", "err");
+  window.__vfSerial = { proto: P, cfg: function () { return cfg; }, open: openSheet, close: closeSheet, send: doSend, receive: doReceive,
+    connect: doConnect, cancel: function () { el("serCancel").click(); }, received: function () { return received; }, log: function () { return logLines.slice(); },
+    busy: function () { return busy; }, supported: function () { return supported; } };
+})();
 </script>
 
 
