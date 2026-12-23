@@ -1454,6 +1454,43 @@
   .ser-recv-name span { font-weight: 400; color: var(--muted); }
   .ser-recv-btns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
   html.layout-mobile .hdr-more-menu.open #btnSerial:not([hidden]) { display: flex; width: 100%; }
+
+/*PLANO-F2-CSS-BEGIN*/
+  /* ---------- Plano y Offsets F2 (todo local en el navegador) ---------- */
+  .plano-panel { position: absolute; left: 8px; bottom: 34px; z-index: 5; width: 326px; max-width: calc(100% - 16px);
+    max-height: calc(100% - 44px); display: flex; flex-direction: column; background: var(--overlay, rgba(20,25,34,.96));
+    color: var(--text); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 6px 24px rgba(0,0,0,.35); font-size: 12.5px; }
+  .plano-panel[hidden] { display: none; }
+  .plano-head { display: flex; align-items: center; gap: 6px; padding: 6px 8px; cursor: pointer; font-weight: 650; user-select: none; }
+  .plano-head .plano-title { flex: 1; }
+  .plano-head .plano-badge { font-weight: 400; color: var(--muted); font-size: 11.5px; }
+  .plano-body { overflow: auto; -webkit-overflow-scrolling: touch; padding: 0 8px 8px; }
+  .plano-panel.collapsed .plano-body { display: none; }
+  .plano-sec { border-top: 1px solid var(--line); padding-top: 6px; margin-top: 6px; }
+  .plano-sec h4 { margin: 0 0 4px; font-size: 12px; color: var(--muted); font-weight: 650; }
+  .plano-row { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin: 4px 0; }
+  .plano-row label { display: inline-flex; align-items: center; gap: 4px; }
+  .plano-row input[type=number] { width: 74px; background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 3px 5px; font: inherit; }
+  .plano-row input[type=range] { flex: 1; min-width: 90px; }
+  .plano-panel .btn { padding: 4px 8px; font-size: 12px; }
+  .plano-panel .btn.on { background: var(--primary); color: var(--primary-fg); border-color: #5ec0ff; }
+  .plano-note { color: var(--muted); font-size: 11.5px; margin: 3px 0; line-height: 1.35; }
+  .plano-status { font-size: 12px; margin: 3px 0; min-height: 1.1em; }
+  .plano-status.ok { color: #34d399; } .plano-status.warn { color: #fbbf24; }
+  .plano-tools { display: flex; flex-direction: column; gap: 6px; }
+  .plano-tool { border: 1px solid var(--line); border-radius: 8px; padding: 5px 6px; background: var(--bg3, transparent); }
+  .plano-tool .pt-name { font-weight: 700; }
+  .plano-tool input[type=number] { width: 64px; }
+  .plano-read { font: 11.5px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: pre-wrap; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 4px 6px; }
+  .plano-chip { position: absolute; left: 8px; top: 50%; transform: translateY(-50%); z-index: 5; background: var(--overlay, rgba(20,25,34,.92));
+    color: var(--text); border: 1px solid #f5b942; border-radius: 999px; padding: 4px 10px; font-size: 12px; max-width: calc(100% - 16px); }
+  .plano-chip[hidden] { display: none; }
+  canvas#view.plano-pick { cursor: crosshair !important; }
+  html.layout-mobile .plano-panel { left: 6px; right: 6px; width: auto; bottom: 6px; max-height: 58%; z-index: 7; }
+  @media (max-height: 520px) { html.layout-mobile .plano-panel { right: auto; width: min(420px, 62%); max-height: calc(100% - 12px); } }
+  /* Mientras se marcan puntos de calibración/origen, los rótulos encima de la gráfica no interceptan el toque. */
+  #stage.plano-picking > *:not(#view):not(.plano-chip) { pointer-events: none !important; }
+/*PLANO-F2-CSS-END*/
 </style>
 </head>
 <body>
@@ -7688,6 +7725,573 @@ window.__vf = {
   setMoreMenu: setMoreMenu,
   syncSelDock: syncSelDock
 };
+
+/*PLANO-F2-JS-BEGIN*/
+/* ---------- 📐 Plano y Offsets F2 ----------
+   Verificar trayectorias NC sobre un plano de mandril/rin cargado localmente (nunca se sube a ningún servidor),
+   calibrado en px/mm con origen Z=0 / X=0, con radio de nariz R y offsets F2 por herramienta.
+   X siempre es diámetro. Offset X en diámetro (÷2 para radio). Convención por defecto: +X aleja del eje.
+   "Programa al centro de nariz": el contacto real = centro programado (+offset) − R hacia el material. */
+(function () {
+  "use strict";
+  if (typeof draw !== "function" || typeof w2s !== "function" || !document.getElementById("view")) return;
+  var LSKEY = "variforma-sim-plano-f2" + (DUAL ? "-2cab" : "");
+  var cv = document.getElementById("view");
+
+  function defState() {
+    return { ppm: 0, ox: null, oy: null, z0: 0, x0: 0, opacity: 0.6, flipV: false, flipH: false, locked: false,
+      showImg: true, showProg: true, showContact: true, showRoller: true, contactSide: 1, tools: {} };
+  }
+  var S = defState();
+  try {
+    var raw = lsGet(LSKEY);
+    if (raw) { var o = JSON.parse(raw); for (var k in o) if (k in S) S[k] = o[k]; if (!S.tools || typeof S.tools !== "object") S.tools = {}; }
+  } catch (e) {}
+  function save() {
+    var c = {}; for (var k in S) c[k] = S[k];
+    lsSet(LSKEY, JSON.stringify(c));
+  }
+  var img = null, imgURL = null, imgName = "";
+  var mode = null;              // null | "cal2" | "origin"
+  var calPts = [];              // puntos de calibración en píxeles de imagen [u, v]
+  var panelOpen = false, collapsed = false;
+  var lastToolsKey = "";
+
+  function num(v, d) { var n = parseFloat(String(v).replace(",", ".")); return isFinite(n) ? n : d; }
+  function f2(n, d) { return (n == null || !isFinite(n)) ? "—" : Number(n).toFixed(d == null ? 2 : d); }
+  function calibrated() { return !!(img && S.ppm > 0 && S.ox != null && S.oy != null); }
+
+  /* ----- herramientas ----- */
+  function normTool(t) {
+    if (!t) return "";
+    var s = String(t).toUpperCase().replace(/\s+/g, "");
+    var m = s.match(/^T(\d+)$/);
+    if (!m) return s;
+    var n = parseInt(m[1], 10);
+    try { if (typeof prettyTool === "function" && m[1].length <= 2) return prettyTool(n); } catch (e) {}
+    return "T" + String(n).padStart(4, "0");
+  }
+  function suggestedR(t) {
+    var role = "other";
+    try { role = toolRole(t, (sim && sim.tools) || undefined); } catch (e) {}
+    if (role === "flanging") return 5;
+    if (role === "forming") return 12;
+    return 0;
+  }
+  function detectTools() {
+    var set = {};
+    function addSim(sm) { if (sm && sm.blocks) sm.blocks.forEach(function (b) { if (b.tool) set[normTool(b.tool)] = 1; }); }
+    addSim(sim);
+    if (DUAL && typeof heads !== "undefined") { for (var h = 0; h < 2; h++) { try { addSim(simOf(h)); } catch (e) {} } }
+    var texts = [];
+    var ed = document.getElementById("ed"); if (ed) texts.push(ed.value || "");
+    var ed2 = document.getElementById("ed2"); if (ed2 && DUAL) texts.push(ed2.value || "");
+    texts.forEach(function (tx) {
+      var re = /(?:^|[^A-Z])T\s*(\d{1,4})(?!\d)/gim, m;
+      while ((m = re.exec(tx))) {
+        var n = parseInt(m[1], 10);
+        if (!n) continue;
+        var name = m[1].length <= 2 ? normTool("T" + m[1]) : "T" + m[1].padStart(4, "0");
+        set[name] = 1;
+      }
+    });
+    return Object.keys(set).sort();
+  }
+  function tcfg(t) {
+    t = normTool(t);
+    var c = S.tools[t];
+    if (!c) { c = S.tools[t] = { R: 0, offX: 0, offZ: 0, plusAway: true, nose: null, sug: suggestedR(t) }; }
+    if (c.plusAway == null) c.plusAway = true;
+    return c;
+  }
+  function noseOn(c) { return c.nose == null ? (c.R > 0) : !!c.nose; }
+  /* Punto programado (Z, X diámetro) -> centro real y contacto real (radios con signo del lado) */
+  function corrected(z, x, t, sg) {
+    var c = tcfg(t);
+    var sgn = c.plusAway ? 1 : -1;
+    var rp = sg * (x / 2) + sg * sgn * (c.offX / 2);
+    var zc = z + (c.offZ || 0);
+    var R = Math.max(0, c.R || 0);
+    var rc = noseOn(c) ? rp - sg * R : rp;
+    var rcen = noseOn(c) ? rp : rp + sg * R;
+    return { z: zc, rp: rp, rc: rc, rcen: rcen, R: R, c: c };
+  }
+  function blockSign(b) {
+    if (!DUAL) return 1;
+    if (b && (b.head === 1 || b.head === "HEAD2")) return signOf(1);
+    if (b && (b.head === 0 || b.head === "HEAD1")) return signOf(0);
+    return curSign || 1;
+  }
+
+  /* ----- geometría imagen <-> mundo ----- */
+  function imgToWorld(u, v) {
+    return [S.z0 + (S.flipH ? -1 : 1) * (u - S.ox) / S.ppm, S.x0 / 2 + (S.flipV ? -1 : 1) * (S.oy - v) / S.ppm];
+  }
+  function imgToScreen(u, v, sg) {
+    var w = imgToWorld(u, v);
+    return w2sRaw(w[0], (sg || 1) * w[1]);
+  }
+  function screenToImg(sx, sy) {
+    var w = s2w(sx, sy);
+    var sg = DUAL ? (curSign || 1) : 1;
+    var r = sg * w[1];
+    return [S.ox + (S.flipH ? -1 : 1) * (w[0] - S.z0) * S.ppm, S.oy - (S.flipV ? -1 : 1) * (r - S.x0 / 2) * S.ppm];
+  }
+  function imgBoundsWorld() {
+    var cs = [[0, 0], [img.naturalWidth, 0], [0, img.naturalHeight], [img.naturalWidth, img.naturalHeight]].map(function (c) { return imgToWorld(c[0], c[1]); });
+    var zs = cs.map(function (c) { return c[0]; }), rs = cs.map(function (c) { return c[1]; });
+    return { z0: Math.min.apply(null, zs), z1: Math.max.apply(null, zs), r0: Math.min.apply(null, rs), r1: Math.max.apply(null, rs) };
+  }
+  function fitImage() {
+    if (!img || !(S.ppm > 0)) return;
+    var b = imgBoundsWorld();
+    var r0 = b.r0, r1 = b.r1;
+    if (DUAL) { var m = Math.max(Math.abs(r0), Math.abs(r1)); r0 = -m; r1 = m; }
+    try { fitBox(b.z0, b.z1, r0, r1, 24); } catch (e) {}
+    draw();
+  }
+  function placeInitial() {
+    if (!img) return;
+    // Escala inicial: la imagen ocupa ~80 % del ancho visible. El origen provisional queda en la esquina inferior izquierda.
+    var span = Math.max(50, (cw() - PAD_L) * 0.8);
+    S.ppm = img.naturalWidth / (span / view.s);
+    var tl = s2w(PAD_L + (cw() - PAD_L) * 0.1, chh() - PAD_B - (chh() - PAD_B) * 0.1);
+    var sg = DUAL ? (curSign || 1) : 1;
+    S.ox = 0; S.oy = img.naturalHeight;
+    S.z0 = tl[0]; S.x0 = 2 * sg * tl[1];
+    S.flipH = false; S.flipV = false;
+    fitImage();
+  }
+
+  /* ----- dibujo ----- */
+  function drawImage() {
+    if (!calibrated() || !S.showImg || !view.ready) return;
+    var signs = DUAL ? [1, -1] : [1];
+    signs.forEach(function (sg) {
+      var p0 = imgToScreen(0, 0, sg), pu = imgToScreen(1, 0, sg), pv = imgToScreen(0, 1, sg);
+      var dpr = window.devicePixelRatio || 1;
+      ctx.save();
+      ctx.beginPath(); ctx.rect(PAD_L, 0, cw() - PAD_L, chh() - PAD_B); ctx.clip();
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.transform(pu[0] - p0[0], pu[1] - p0[1], pv[0] - p0[0], pv[1] - p0[1], p0[0], p0[1]);
+      ctx.globalAlpha = Math.max(0, Math.min(1, S.opacity));
+      try { ctx.drawImage(img, 0, 0); } catch (e) {}
+      ctx.restore();
+    });
+  }
+  function strokeWorld(pts, color, width, dash, alpha) {
+    if (pts.length < 2) return;
+    ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = width; ctx.globalAlpha = alpha == null ? 1 : alpha;
+    ctx.setLineDash(dash || []); ctx.lineJoin = "round"; ctx.lineCap = "round";
+    ctx.beginPath();
+    pts.forEach(function (p, i) { var q = w2sRaw(p[0], p[1]); if (i) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); });
+    ctx.stroke(); ctx.restore();
+  }
+  function drawSims() {
+    var list = [];
+    if (DUAL) { for (var h = 0; h < 2; h++) { var sm = null; try { sm = simOf(h); } catch (e) {} if (sm) list.push(sm); } }
+    else if (sim) list.push(sim);
+    return list;
+  }
+  function drawPaths() {
+    if (!view.ready || (!S.showProg && !S.showContact)) return;
+    if (!img && !hasAnyToolCfg()) return;
+    var idx = -1; try { idx = blockIndexAt(currentT); } catch (e) {}
+    drawSims().forEach(function (sm) {
+      sm.blocks.forEach(function (b, i) {
+        if (!b.points || b.points.length < 2) return;
+        if (b.kind && b.kind !== "move") return;
+        var sg = blockSign(b);
+        var rapid = b.g === 0 || b.kind === "g30" || b.kind === "g28";
+        var alpha = rapid ? 0.55 : 0.95;
+        if (S.showProg) strokeWorld(b.points.map(function (p) { return [p[0], sg * p[1] / 2]; }), "#f8fafc", 1.4, [2, 4], alpha * 0.8);
+        if (S.showContact) {
+          var col = rapid ? "#fbbf24" : "#ff3b3b";
+          if (noseOn(tcfg(b.tool)) && tcfg(b.tool).R > 0 && S.contactSide === -1) {
+            // Lado del material elegido manualmente (hacia radios mayores): desplazar +R sobre la normal.
+            strokeWorld(offsetPolyline(b.points, sg, b.tool, +1), "#ff3b3b", 2.2, [], alpha);
+          } else {
+            strokeWorld(b.points.map(function (p) { var q = corrected(p[0], p[1], b.tool, sg); return [q.z, q.rc]; }), col, 2.2, [], alpha);
+          }
+        }
+      });
+    });
+  }
+  // Contacto sobre la normal cuando el material queda hacia radios mayores (poco común): normal unitaria por segmento.
+  function offsetPolyline(pts, sg, tool, side) {
+    var c = tcfg(tool), R = Math.max(0, c.R || 0);
+    var base = pts.map(function (p) { var q = corrected(p[0], p[1], tool, sg); return [q.z, sg * (p[1] / 2) + sg * ((c.plusAway ? 1 : -1) * (c.offX / 2))]; });
+    if (!noseOn(c) || !R) return base;
+    var out = [];
+    for (var i = 0; i < base.length; i++) {
+      var a = base[Math.max(0, i - 1)], b = base[Math.min(base.length - 1, i + 1)];
+      var dz = b[0] - a[0], dr = b[1] - a[1], L = Math.hypot(dz, dr) || 1;
+      // normal que apunta hacia +|r|
+      var nz = -dr / L, nr = dz / L;
+      if (nr * sg < 0) { nz = -nz; nr = -nr; }
+      out.push([base[i][0] + R * nz, base[i][1] + R * nr]);
+    }
+    return out;
+  }
+  function hasAnyToolCfg() {
+    for (var t in S.tools) { var c = S.tools[t]; if (c && (c.R || c.offX || c.offZ)) return true; }
+    return false;
+  }
+  function cursorPoint() {
+    if (typeof precCursor !== "undefined" && precCursor && precCursor.z != null) {
+      var near = precCursor.near;
+      var tool = null;
+      if (near && near.line && sim) { var b = sim.blocks.find(function (x) { return x.line === near.line; }); if (b) tool = b.tool; }
+      return { z: precCursor.z, x: precCursor.x, tool: tool || currentTool(), src: "Punto Fino", sg: DUAL ? (curSign || 1) : 1 };
+    }
+    if (typeof hover !== "undefined" && hover) {
+      var sg = DUAL ? (curSign || 1) : 1;
+      return { z: hover[0], x: 2 * sg * hover[1], tool: currentTool(), src: "cursor", sg: sg };
+    }
+    try {
+      var st = stateAt(currentT);
+      if (st && st.x != null && st.z != null) return { z: st.z, x: st.x, tool: st.tool || currentTool(), src: "simulación", sg: DUAL ? (curSign || 1) : 1 };
+    } catch (e) {}
+    return null;
+  }
+  function currentTool() {
+    try { var st = stateAt(currentT); if (st && st.tool) return st.tool; } catch (e) {}
+    try { var i = blockIndexAt(currentT); if (sim && i >= 0 && sim.blocks[i] && sim.blocks[i].tool) return sim.blocks[i].tool; } catch (e) {}
+    return "";
+  }
+  function drawRollerNose() {
+    if (!view.ready || !S.showRoller) return null;
+    if (!img && !hasAnyToolCfg()) return null;
+    var cp = cursorPoint();
+    if (!cp) return null;
+    var q = corrected(cp.z, cp.x, cp.tool, cp.sg);
+    if (!(q.R > 0)) return cp;
+    var c = w2sRaw(q.z, q.rcen), rr = q.R * view.s;
+    ctx.save();
+    ctx.beginPath(); ctx.arc(c[0], c[1], Math.max(rr, 2), 0, Math.PI * 2);
+    ctx.strokeStyle = "#22d3ee"; ctx.lineWidth = 2; ctx.setLineDash([6, 3]); ctx.stroke();
+    ctx.beginPath(); ctx.arc(c[0], c[1], 2.5, 0, Math.PI * 2); ctx.fillStyle = "#22d3ee"; ctx.fill();
+    var k = w2sRaw(q.z, q.rc);
+    ctx.beginPath(); ctx.arc(k[0], k[1], 3.5, 0, Math.PI * 2); ctx.fillStyle = "#ff3b3b"; ctx.fill();
+    ctx.restore();
+    return cp;
+  }
+  function drawMarks() {
+    if (!img || !view.ready) return;
+    ctx.save();
+    ctx.font = "bold 11px system-ui, sans-serif"; ctx.textAlign = "left"; ctx.textBaseline = "bottom";
+    calPts.forEach(function (p, i) {
+      var q = calibrated() ? imgToScreen(p[0], p[1], 1) : null;
+      if (!q) return;
+      ctx.beginPath(); ctx.arc(q[0], q[1], 6, 0, Math.PI * 2); ctx.strokeStyle = "#f5b942"; ctx.lineWidth = 2; ctx.stroke();
+      ctx.fillStyle = "#f5b942"; ctx.fillText("C" + (i + 1), q[0] + 8, q[1] - 4);
+    });
+    if (calPts.length === 2 && calibrated()) {
+      var a = imgToScreen(calPts[0][0], calPts[0][1], 1), b = imgToScreen(calPts[1][0], calPts[1][1], 1);
+      ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.strokeStyle = "#f5b942"; ctx.setLineDash([4, 3]); ctx.stroke(); ctx.setLineDash([]);
+    }
+    if (calibrated()) {
+      var o = imgToScreen(S.ox, S.oy, 1);
+      ctx.strokeStyle = "#a3e635"; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(o[0] - 10, o[1]); ctx.lineTo(o[0] + 10, o[1]); ctx.moveTo(o[0], o[1] - 10); ctx.lineTo(o[0], o[1] + 10); ctx.stroke();
+      ctx.fillStyle = "#a3e635"; ctx.fillText("Z" + f2(S.z0, 1) + " / X" + f2(S.x0, 1), o[0] + 6, o[1] + 14);
+      if (DUAL) {
+        var o2 = imgToScreen(S.ox, S.oy, -1);
+        ctx.beginPath(); ctx.moveTo(o2[0] - 10, o2[1]); ctx.lineTo(o2[0] + 10, o2[1]); ctx.moveTo(o2[0], o2[1] - 10); ctx.lineTo(o2[0], o2[1] + 10); ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
+
+  var _drawGrid = drawGrid;
+  drawGrid = function () { var g = _drawGrid.apply(this, arguments); try { drawImage(); } catch (e) { console.warn("plano", e); } return g; };
+  var _draw = draw;
+  draw = function () {
+    _draw.apply(this, arguments);
+    try { drawPaths(); drawRollerNose(); drawMarks(); updateReadoutPlano(); syncToolsIfChanged(); } catch (e) { console.warn("plano", e); }
+  };
+
+  /* ----- panel ----- */
+  var panel, chip, btnToggle;
+  function h(html) { var d = document.createElement("div"); d.innerHTML = html.trim(); return d.firstChild; }
+  function buildUI() {
+    btnToggle = h('<button class="tbtn" id="zPlano" type="button" title="Plano de mandril/rin y offsets F2 (todo local en este navegador)" aria-label="Plano y Offsets F2" aria-pressed="false">📐 <span class="lbl-d">Plano</span></button>');
+    var tools = document.querySelector(".tools");
+    if (tools) tools.appendChild(btnToggle);
+    panel = h('<div class="plano-panel" id="planoPanel" hidden role="region" aria-label="Plano y Offsets F2">' +
+      '<div class="plano-head" id="planoHead"><span>📐 Plano y Offsets F2</span><span class="plano-badge" id="planoBadge"></span><span class="plano-title"></span>' +
+      '<button type="button" class="btn" id="planoCollapse" aria-label="Plegar">▾</button><button type="button" class="btn" id="planoClose" aria-label="Cerrar panel">✕</button></div>' +
+      '<div class="plano-body">' +
+      '<div class="plano-note">Todo se procesa en este navegador: el plano nunca se sube a ningún servidor.</div>' +
+      '<div class="plano-row"><label class="btn" for="planoFile">🖼 Cargar plano</label><input type="file" id="planoFile" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp" hidden>' +
+      '<button type="button" class="btn" id="planoClear" disabled>🗑 Quitar plano</button><span class="plano-note" id="planoName">sin plano</span></div>' +
+      '<div class="plano-sec"><h4>Calibración</h4>' +
+      '<div class="plano-row"><button type="button" class="btn" id="planoCal2" aria-pressed="false">📏 Calibrar 2 puntos</button>' +
+      '<label>Medida real <input type="number" id="planoCalMm" step="0.1" min="0" inputmode="decimal" placeholder="mm"> mm</label>' +
+      '<button type="button" class="btn" id="planoCalApply">Aplicar</button></div>' +
+      '<div class="plano-row"><label>Escala <input type="number" id="planoPpm" step="0.001" min="0" inputmode="decimal"> px/mm</label>' +
+      '<button type="button" class="btn" id="planoOrigin" aria-pressed="false">✛ Marcar origen Z=0 / X=0</button></div>' +
+      '<div class="plano-row"><label>Z0 <input type="number" id="planoZ0" step="0.1" inputmode="decimal"></label><button type="button" class="btn" data-nudge="z0:-1">−</button><button type="button" class="btn" data-nudge="z0:1">+</button>' +
+      '<label>X0 (Ø) <input type="number" id="planoX0" step="0.1" inputmode="decimal"></label><button type="button" class="btn" data-nudge="x0:-1">−</button><button type="button" class="btn" data-nudge="x0:1">+</button></div>' +
+      '<div class="plano-row"><label>Opacidad <input type="range" id="planoOpacity" min="0" max="100" step="1"></label><span id="planoOpacityVal"></span></div>' +
+      '<div class="plano-row"><button type="button" class="btn" id="planoFlipV" aria-pressed="false" title="Voltear vertical: mitad superior / inferior">↕ Voltear vertical</button>' +
+      '<button type="button" class="btn" id="planoFlipH" aria-pressed="false" title="Voltear horizontal: sentido de +Z">↔ Voltear horizontal (+Z)</button>' +
+      '<button type="button" class="btn" id="planoLock" aria-pressed="false">🔓 Bloquear plano</button>' +
+      '<button type="button" class="btn" id="planoFit" title="Ajustar la vista para ver todo el plano">⛶ Ver plano</button></div>' +
+      '<div class="plano-status" id="planoStatus"></div></div>' +
+      '<div class="plano-sec"><h4>Radio de nariz y Offsets F2 por herramienta</h4>' +
+      '<div class="plano-tools" id="planoTools"></div>' +
+      '<div class="plano-row"><label class="chk" title="Normalmente el material queda hacia el eje (perfil exterior). Cámbielo solo si el rodillo trabaja por dentro."><input type="checkbox" id="planoSideIn"> Contacto hacia radios mayores (interior)</label></div>' +
+      '<div class="plano-note">Offset X en diámetro (+0.5 = +0.25 mm en radio). R = 0 deja la trayectoria sin corrección de nariz.</div></div>' +
+      '<div class="plano-sec"><h4>Visualización</h4>' +
+      '<div class="plano-row"><label class="chk"><input type="checkbox" id="planoShowImg"> Plano</label>' +
+      '<label class="chk"><input type="checkbox" id="planoShowProg"> Trayectoria programada (punteada)</label></div>' +
+      '<div class="plano-row"><label class="chk"><input type="checkbox" id="planoShowContact"> Contacto real con −R y offsets F2</label>' +
+      '<label class="chk"><input type="checkbox" id="planoShowRoller"> Círculo del rodillo (R)</label></div>' +
+      '<div class="plano-read" id="planoRead">—</div></div>' +
+      '</div></div>');
+    document.getElementById("stage").appendChild(panel);
+    chip = h('<div class="plano-chip" id="planoChip" hidden></div>');
+    document.getElementById("stage").appendChild(chip);
+    wireUI();
+    syncUI();
+  }
+  function $(id) { return document.getElementById(id); }
+  function setStatus(t, cls) { var el = $("planoStatus"); if (!el) return; el.textContent = t || ""; el.className = "plano-status" + (cls ? " " + cls : ""); }
+  function setCollapsed(c) { collapsed = !!c; panel.classList.toggle("collapsed", collapsed); $("planoCollapse").textContent = collapsed ? "▸" : "▾"; }
+  function setMode(m) {
+    mode = m;
+    var mob = false; try { mob = isMobileLayout(); } catch (e) {}
+    // En el teléfono el panel taparía el plano: se oculta mientras se tocan los puntos y vuelve después.
+    if (mob) { panel.hidden = !!m || !panelOpen; setCollapsed(false); }
+    if (m === "cal2") calPts = [];
+    cv.classList.toggle("plano-pick", !!m);
+    var stg = document.getElementById("stage"); if (stg) stg.classList.toggle("plano-picking", !!m);
+    chip.hidden = !m;
+    chip.textContent = m === "cal2" ? "📏 Toque el 1.º punto de la cota conocida (arrastrar mueve la vista)" : (m === "origin" ? "✛ Toque el origen Z=0 / X=0 del plano" : "");
+    $("planoCal2").classList.toggle("on", m === "cal2"); $("planoCal2").setAttribute("aria-pressed", String(m === "cal2"));
+    $("planoOrigin").classList.toggle("on", m === "origin"); $("planoOrigin").setAttribute("aria-pressed", String(m === "origin"));
+    draw();
+  }
+  function openPanel(on) {
+    panelOpen = !!on;
+    panel.hidden = !panelOpen;
+    btnToggle.classList.toggle("on", panelOpen); btnToggle.setAttribute("aria-pressed", String(panelOpen));
+    if (!panelOpen && mode) setMode(null);
+    if (panelOpen) { syncToolsIfChanged(true); syncUI(); }
+    draw();
+  }
+  function syncUI() {
+    if (!panel) return;
+    $("planoPpm").value = S.ppm > 0 ? String(Math.round(S.ppm * 10000) / 10000) : "";
+    $("planoZ0").value = String(Math.round(S.z0 * 1000) / 1000);
+    $("planoX0").value = String(Math.round(S.x0 * 1000) / 1000);
+    $("planoOpacity").value = String(Math.round(S.opacity * 100));
+    $("planoOpacityVal").textContent = Math.round(S.opacity * 100) + " %";
+    [["planoFlipV", S.flipV], ["planoFlipH", S.flipH], ["planoLock", S.locked]].forEach(function (p) { $(p[0]).classList.toggle("on", !!p[1]); $(p[0]).setAttribute("aria-pressed", String(!!p[1])); });
+    $("planoLock").textContent = S.locked ? "🔒 Plano bloqueado" : "🔓 Bloquear plano";
+    $("planoShowImg").checked = !!S.showImg; $("planoShowProg").checked = !!S.showProg; $("planoShowContact").checked = !!S.showContact; $("planoShowRoller").checked = !!S.showRoller;
+    $("planoSideIn").checked = S.contactSide === -1;
+    $("planoClear").disabled = !img;
+    $("planoName").textContent = img ? (imgName + " · " + img.naturalWidth + "×" + img.naturalHeight + " px") : "sin plano";
+    var locked = S.locked;
+    ["planoCal2", "planoOrigin", "planoCalApply", "planoPpm", "planoZ0", "planoX0", "planoFlipV", "planoFlipH", "planoClear", "planoFit"].forEach(function (id) { $(id).disabled = locked || (!img && id !== "planoClear" && id !== "planoFit"); });
+    panel.querySelectorAll("[data-nudge]").forEach(function (b) { b.disabled = locked || !img; });
+    $("planoBadge").textContent = img ? (calibrated() ? " · " + f2(S.ppm, 3) + " px/mm" : " · sin calibrar") : "";
+  }
+  function renderTools(list) {
+    var box = $("planoTools"); if (!box) return;
+    var act = document.activeElement;
+    var focusKey = act && act.dataset ? act.dataset.tk : null;
+    box.innerHTML = "";
+    if (!list.length) { box.innerHTML = '<div class="plano-note">Abra un programa NC para detectar sus herramientas T.</div>'; return; }
+    list.forEach(function (t) {
+      var c = tcfg(t);
+      var row = document.createElement("div"); row.className = "plano-tool"; row.dataset.tool = t;
+      row.innerHTML = '<div class="plano-row"><span class="pt-name">' + escapeHtml(t) + '</span>' +
+        '<label>R <input type="number" step="0.1" min="0" inputmode="decimal" data-tk="' + t + '|R" value="' + (c.R || 0) + '"> mm</label>' +
+        (c.sug ? '<button type="button" class="btn" data-sug="' + t + '" title="Radio de nariz sugerido para esta herramienta">sugerido R' + c.sug + '</button>' : '') + '</div>' +
+        '<div class="plano-row"><label>Offset X (Ø) <input type="number" step="0.1" inputmode="decimal" data-tk="' + t + '|offX" value="' + (c.offX || 0) + '"></label>' +
+        '<label>Offset Z <input type="number" step="0.1" inputmode="decimal" data-tk="' + t + '|offZ" value="' + (c.offZ || 0) + '"> mm</label></div>' +
+        '<div class="plano-row"><label class="chk"><input type="checkbox" data-tk="' + t + '|plusAway"' + (c.plusAway ? " checked" : "") + '> +X aleja del eje</label>' +
+        '<label class="chk"><input type="checkbox" data-tk="' + t + '|nose"' + (noseOn(c) ? " checked" : "") + '> Programa al centro de nariz</label></div>';
+      box.appendChild(row);
+    });
+    if (focusKey) { var f = box.querySelector('[data-tk="' + focusKey + '"]'); if (f) f.focus(); }
+  }
+  function syncToolsIfChanged(force) {
+    if (!panel || (!panelOpen && !force)) return;
+    var list = detectTools(); var key = list.join(",");
+    if (key !== lastToolsKey || force) { lastToolsKey = key; renderTools(list); }
+  }
+  function updateReadoutPlano() {
+    var el = panel && $("planoRead"); if (!el || !panelOpen) return;
+    var cp = cursorPoint();
+    if (!cp) { el.textContent = "Sin posición (abra un programa o use Punto Fino)."; return; }
+    var q = corrected(cp.z, cp.x, cp.tool, cp.sg);
+    var t = normTool(cp.tool) || "—";
+    var lines = [];
+    lines.push(cp.src + " · " + t + (DUAL ? (cp.sg < 0 ? " · lado −" : " · lado +") : ""));
+    lines.push("Programado   X " + f2(cp.x) + "   Z " + f2(cp.z));
+    lines.push("Con offset   X " + f2(2 * Math.abs(q.rp)) + "   Z " + f2(q.z));
+    lines.push("Contacto     Ø " + f2(2 * Math.abs(q.rc)) + (noseOn(q.c) && q.R ? "   (centro − R" + f2(q.R, 1) + ")" : ""));
+    if (q.R) lines.push("Centro nariz Ø " + f2(2 * Math.abs(q.rcen)) + "   círculo R" + f2(q.R, 1));
+    el.textContent = lines.join("\n");
+  }
+
+  function loadImageFile(file) {
+    if (!file) return;
+    if (!/^image\/(png|jpeg|webp)$/.test(file.type) && !/\.(png|jpe?g|webp)$/i.test(file.name || "")) { toast("El plano debe ser PNG, JPG o WebP"); return; }
+    var url = URL.createObjectURL(file);
+    var im = new Image();
+    im.onload = function () {
+      if (imgURL) URL.revokeObjectURL(imgURL);
+      img = im; imgURL = url; imgName = file.name || "plano";
+      calPts = [];
+      placeInitial();
+      S.showImg = true;
+      save(); syncUI();
+      setStatus("Plano cargado. Use «Calibrar 2 puntos» sobre una cota conocida y luego marque el origen.", "warn");
+      draw();
+    };
+    im.onerror = function () { URL.revokeObjectURL(url); toast("No se pudo leer la imagen del plano"); };
+    im.src = url;
+  }
+  function clearImage() {
+    if (imgURL) URL.revokeObjectURL(imgURL);
+    img = null; imgURL = null; imgName = ""; calPts = [];
+    if (mode) setMode(null);
+    $("planoFile").value = "";
+    syncUI(); draw();
+  }
+  function applyCalibration() {
+    if (calPts.length < 2) { setStatus("Primero toque los 2 puntos de la cota con «Calibrar 2 puntos».", "warn"); return; }
+    var mm = num($("planoCalMm").value, 0);
+    if (!(mm > 0)) { setStatus("Escriba la medida real en mm.", "warn"); return; }
+    var d = Math.hypot(calPts[1][0] - calPts[0][0], calPts[1][1] - calPts[0][1]);
+    if (!(d > 0.5)) { setStatus("Los 2 puntos están demasiado juntos.", "warn"); return; }
+    S.ppm = d / mm; save(); syncUI();
+    setStatus("Escala calibrada: " + f2(S.ppm, 4) + " px/mm (" + f2(d, 1) + " px = " + f2(mm, 2) + " mm).", "ok");
+    draw();
+  }
+
+  function wireUI() {
+    btnToggle.addEventListener("click", function () { openPanel(!panelOpen); });
+    $("planoClose").addEventListener("click", function () { openPanel(false); });
+    $("planoCollapse").addEventListener("click", function (ev) { ev.stopPropagation(); setCollapsed(!collapsed); });
+    $("planoHead").addEventListener("click", function (ev) { if (ev.target.id === "planoClose") return; if (ev.target.id !== "planoCollapse") $("planoCollapse").click(); });
+    $("planoFile").addEventListener("change", function (ev) { loadImageFile(ev.target.files && ev.target.files[0]); });
+    $("planoClear").addEventListener("click", clearImage);
+    $("planoCal2").addEventListener("click", function () { if (!img) return; setMode(mode === "cal2" ? null : "cal2"); if (mode === "cal2") setStatus("Toque los 2 puntos de la cota conocida.", "warn"); });
+    $("planoOrigin").addEventListener("click", function () { if (!img) return; setMode(mode === "origin" ? null : "origin"); });
+    $("planoCalApply").addEventListener("click", applyCalibration);
+    $("planoCalMm").addEventListener("keydown", function (ev) { if (ev.key === "Enter") applyCalibration(); });
+    $("planoPpm").addEventListener("change", function () { var v = num(this.value, 0); if (v > 0 && !S.locked) { S.ppm = v; save(); syncUI(); draw(); } });
+    $("planoZ0").addEventListener("change", function () { if (S.locked) return; S.z0 = num(this.value, S.z0); save(); syncUI(); draw(); });
+    $("planoX0").addEventListener("change", function () { if (S.locked) return; S.x0 = num(this.value, S.x0); save(); syncUI(); draw(); });
+    panel.querySelectorAll("[data-nudge]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        if (S.locked) return;
+        var p = b.dataset.nudge.split(":"); var k = p[0], dir = parseFloat(p[1]);
+        var step = 0.1;
+        S[k] = Math.round((S[k] + dir * step) * 1000) / 1000; save(); syncUI(); draw();
+      });
+    });
+    $("planoOpacity").addEventListener("input", function () { S.opacity = Math.max(0, Math.min(100, num(this.value, 60))) / 100; $("planoOpacityVal").textContent = Math.round(S.opacity * 100) + " %"; save(); draw(); });
+    $("planoFlipV").addEventListener("click", function () { if (S.locked) return; S.flipV = !S.flipV; save(); syncUI(); draw(); });
+    $("planoFlipH").addEventListener("click", function () { if (S.locked) return; S.flipH = !S.flipH; save(); syncUI(); draw(); });
+    $("planoFit").addEventListener("click", fitImage);
+    $("planoLock").addEventListener("click", function () { S.locked = !S.locked; if (S.locked && mode) setMode(null); save(); syncUI(); draw(); });
+    [["planoShowImg", "showImg"], ["planoShowProg", "showProg"], ["planoShowContact", "showContact"], ["planoShowRoller", "showRoller"]].forEach(function (p) {
+      $(p[0]).addEventListener("change", function () { S[p[1]] = this.checked; save(); draw(); });
+    });
+    $("planoSideIn").addEventListener("change", function () { S.contactSide = this.checked ? -1 : 1; save(); draw(); });
+    $("planoTools").addEventListener("input", function (ev) {
+      var el = ev.target, tk = el.dataset && el.dataset.tk; if (!tk) return;
+      var p = tk.split("|"), c = tcfg(p[0]);
+      if (p[1] === "R") { c.R = Math.max(0, num(el.value, 0)); c.nose = null; var nb = $("planoTools").querySelector('[data-tk="' + p[0] + '|nose"]'); if (nb) nb.checked = noseOn(c); }
+      else if (p[1] === "offX") c.offX = num(el.value, 0);
+      else if (p[1] === "offZ") c.offZ = num(el.value, 0);
+      else if (p[1] === "plusAway") c.plusAway = el.checked;
+      else if (p[1] === "nose") c.nose = el.checked;
+      save(); draw();
+    });
+    $("planoTools").addEventListener("click", function (ev) {
+      var b = ev.target.closest && ev.target.closest("[data-sug]"); if (!b) return;
+      var t = b.dataset.sug, c = tcfg(t); c.R = c.sug; c.nose = null; save(); renderTools(detectTools()); draw();
+    });
+    var ed = $("ed"); if (ed) ed.addEventListener("input", function () { setTimeout(function () { syncToolsIfChanged(); }, 400); });
+  }
+
+  /* ----- toques de calibración sobre el canvas (captura, sin tocar Punto Fino fuera de estos modos) ----- */
+  var down = null;
+  cv.addEventListener("pointerdown", function (ev) {
+    if (!mode) return;
+    var xy = canvasXY(ev);
+    down = { id: ev.pointerId, x: xy[0], y: xy[1], multi: false };
+  }, true);
+  cv.addEventListener("pointermove", function (ev) {
+    if (down && pointers.size >= 2) down.multi = true;
+  }, true);
+  function consume(ev) { ev.stopImmediatePropagation(); ev.preventDefault(); }
+  cv.addEventListener("pointerup", function (ev) {
+    if (!mode || !down || down.id !== ev.pointerId) { down = null; return; }
+    var d = down; down = null;
+    var xy = canvasXY(ev);
+    if (d.multi || pointers.size >= 2) return;
+    if (Math.hypot(xy[0] - d.x, xy[1] - d.y) > 8) return; // fue arrastre: deja pasar el paneo normal
+    if (!img || S.locked) { endPick(); return; }
+    consume(ev);
+    // El pointerup no llega al manejador normal (que limpia el arrastre): limpiarlo aquí para que
+    // mover el ratón después no desplace la vista.
+    pointers.delete(ev.pointerId);
+    drag = null; cv.classList.remove("dragging");
+    if (tapTimer) { clearTimeout(tapTimer); tapTimer = 0; }
+    var uv = screenToImg(xy[0], xy[1]);
+    if (mode === "cal2") {
+      calPts.push(uv);
+      if (calPts.length === 1) { chip.textContent = "📏 Toque el 2.º punto de la cota conocida"; setStatus("Punto C1 marcado. Toque C2.", "warn"); }
+      else {
+        endPick();
+        var px = Math.hypot(calPts[1][0] - calPts[0][0], calPts[1][1] - calPts[0][1]);
+        setStatus("C1–C2 = " + f2(px, 1) + " px. Escriba la medida real (mm) y pulse Aplicar.", "warn");
+        try { $("planoCalMm").focus(); } catch (e) {}
+      }
+    } else if (mode === "origin") {
+      // El punto tocado pasa a ser Z = Z0, X = X0 (0 por defecto).
+      S.ox = uv[0]; S.oy = uv[1];
+      endPick(); save(); syncUI();
+      setStatus("Origen marcado: ese punto del plano es Z " + f2(S.z0, 2) + " / X " + f2(S.x0, 2) + ".", "ok");
+    }
+    draw();
+  }, true);
+  cv.addEventListener("pointercancel", function () { down = null; }, true);
+  function endPick() {
+    var mob = false; try { mob = isMobileLayout(); } catch (e) {}
+    setMode(null);
+    if (mob && panelOpen) panel.hidden = true;
+    // Esperar a que pase el "click" sintético del toque antes de volver a mostrar el panel.
+    if (mob) setTimeout(function () { if (!mode && panelOpen) panel.hidden = false; }, 450);
+  }
+
+  buildUI();
+  window.__vfPlano = {
+    state: function () { return JSON.parse(JSON.stringify(S)); },
+    set: function (o) { for (var k in o) if (k in S) S[k] = o[k]; save(); syncUI(); draw(); },
+    hasImage: function () { return !!img; },
+    calibrated: calibrated,
+    mode: function () { return mode; },
+    open: openPanel,
+    tools: detectTools,
+    corrected: function (z, x, t) { var q = corrected(z, x, t, 1); return { z: q.z, xProgOff: 2 * q.rp, xContact: 2 * q.rc, xCenter: 2 * q.rcen }; },
+    imgToWorld: imgToWorld,
+    worldToImg: function (z, r) { return [S.ox + (S.flipH ? -1 : 1) * (z - S.z0) * S.ppm, S.oy - (S.flipV ? -1 : 1) * (r - S.x0 / 2) * S.ppm]; },
+    calPts: function () { return calPts.slice(); },
+    imageSize: function () { return img ? [img.naturalWidth, img.naturalHeight] : null; }
+  };
+})();
+/*PLANO-F2-JS-END*/
+
 </script>
 <script>
 /* ---------- Máquina: enviar / recibir programas por puerto serie (Web Serial) ----------

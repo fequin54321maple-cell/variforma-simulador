@@ -1,9 +1,18 @@
 {
   "current": {
-    "version": "0623f625afb2",
-    "summary": "Punto Fino en el teléfono: el punto cae justo donde toca el dedo (sin el salto de 72 px hacia arriba) y se imanta a la trayectoria cercana (hasta 22 px). En PC con ratón sigue igual."
+    "version": "342364759732",
+    "summary": "Nuevo panel 📐 Plano y Offsets F2 (1 y 2 cabezas): cargar un plano de mandril/rin (PNG/JPG/WebP) solo en el navegador, calibrarlo con 2 puntos y origen Z=0/X=0, y comparar la trayectoria programada con el contacto real usando el radio de nariz R y los offsets F2 de cada herramienta."
   },
   "versions": [
+    {
+      "version": "0623f625afb2",
+      "commit": "318b367dc91ad667b8402e8353a8baaf60d49f14",
+      "date": "2026-12-23T06:27:37-05:00",
+      "date_label": "23 dic 2026, 06:27 (hora de Indianapolis, UTC-5)",
+      "summary": "Punto Fino en el teléfono: el punto cae justo donde toca el dedo (sin el salto de 72 px hacia arriba) y se imanta a la trayectoria cercana (hasta 22 px). En PC con ratón sigue igual.",
+      "heads": 2,
+      "has_dual": true
+    },
     {
       "version": "befdd6fbb6f0",
       "commit": "007a5d2d4d8384f9099b026e5ef84e17065a5f55",

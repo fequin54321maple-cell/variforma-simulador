@@ -1,0 +1,9 @@
+{
+  "version": "0623f625afb2",
+  "commit": "318b367dc91ad667b8402e8353a8baaf60d49f14",
+  "date": "2026-12-23T06:27:37-05:00",
+  "date_label": "23 dic 2026, 06:27 (hora de Indianapolis, UTC-5)",
+  "summary": "Punto Fino en el teléfono: el punto cae justo donde toca el dedo (sin el salto de 72 px hacia arriba) y se imanta a la trayectoria cercana (hasta 22 px). En PC con ratón sigue igual.",
+  "heads": 2,
+  "has_dual": true
+}
