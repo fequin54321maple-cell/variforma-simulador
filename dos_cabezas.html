@@ -999,6 +999,48 @@
     touch-action: manipulation;
   }
   .prec-exit.show { display: inline-flex; }
+  /* ---- Punto Fino: panel de dos puntos ---- */
+  .pf-panel {
+    display: none; position: absolute; left: 8px; bottom: 34px; z-index: 7;
+    flex-direction: column; gap: 4px; width: max-content; max-width: min(440px, calc(100% - 16px));
+    padding: 6px 8px; background: var(--hud-bg, rgba(16,22,32,.94)); border: 1px solid #2b6ea8;
+    border-radius: 12px; color: var(--text); font-size: 12px; box-shadow: 0 3px 14px rgba(0,0,0,.4);
+    box-sizing: border-box;
+  }
+  .pf-panel.show { display: flex; }
+  .pf-panel[hidden] { display: none !important; }
+  .pf-head { display: flex; align-items: center; gap: 4px; min-height: 28px; }
+  .pf-title { flex: 1 1 auto; min-width: 0; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
+  .pf-ico { flex: none; min-width: 30px; min-height: 28px; border: 0; background: transparent; color: var(--text); font-size: 14px; border-radius: 8px; touch-action: manipulation; }
+  .pf-clear { font-size: 12px; padding: 2px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg3); }
+  .pf-form { display: flex; flex-direction: column; gap: 5px; }
+  .pf-form[hidden] { display: none !important; }
+  .pf-panel.collapsed .pf-form { display: none !important; }
+  .pf-row { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+  .pf-g { min-width: 46px; min-height: 32px; padding: 2px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg3); color: var(--text); font-weight: 700; touch-action: manipulation; }
+  .pf-g.on { background: #1a4a7a; border-color: #3b9eff; color: #fff; }
+  .pf-in { display: inline-flex; align-items: center; gap: 3px; font-weight: 700; color: var(--muted); }
+  .pf-in input { width: 64px; min-height: 30px; padding: 2px 5px; border: 1px solid var(--line); border-radius: 7px; background: var(--bg2); color: var(--text); font: 600 13px ui-monospace, Menlo, Consolas, monospace; }
+  .pf-in[hidden], .pf-chk[hidden] { display: none !important; }
+  .pf-chk { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
+  .pf-where { flex: 1 1 150px; min-width: 0; min-height: 30px; max-width: 100%; border: 1px solid var(--line); border-radius: 7px; background: var(--bg2); color: var(--text); font-size: 12px; }
+  .pf-ins { min-height: 34px; padding: 4px 12px; }
+  .pf-preview { font: 11.5px ui-monospace, Menlo, Consolas, monospace; color: #fb923c; white-space: normal; overflow-wrap: anywhere; }
+  .pf-preview.err { color: #ff6b6b; }
+  html.layout-mobile .pf-panel {
+    left: max(6px, var(--sal)); right: max(6px, var(--sar)); bottom: 6px; width: auto; max-width: none;
+    max-height: 46%; overflow: auto; -webkit-overflow-scrolling: touch;
+  }
+  html.layout-mobile .pf-g { min-height: 38px; flex: 1 1 0; }
+  html.layout-mobile .pf-in input { min-height: 36px; width: 70px; }
+  html.layout-mobile .pf-ins { min-height: 40px; flex: 1 1 auto; }
+  html.layout-mobile .pf-where { min-height: 36px; }
+  html.layout-mobile .sel-dock.pf-hide { display: none !important; }
+  @media (max-height: 480px) { html.layout-mobile .pf-panel { max-height: 70%; } }
+  /* Teléfono horizontal: el panel va arriba a la izquierda para no tapar la parte baja, donde se apoya el dedo (la lupa va 72 px arriba del dedo). */
+  @media (max-height: 520px) {
+    html.layout-mobile .pf-panel { top: 6px; bottom: auto; right: auto; width: max-content; max-width: min(520px, calc(100% - 190px)); max-height: calc(100% - 12px); }
+  }
   .sel-dock { display: contents; }
   .sel-head, .sel-more { display: none; }
   .tbtn.on { background: var(--primary); border-color: #5ec0ff; box-shadow: 0 0 0 2px rgba(94,192,255,.45); color: var(--primary-fg); }
@@ -1492,7 +1534,7 @@
           <button class="tbtn" id="zOut" type="button" title="Alejar">－</button>
           <button class="tbtn" id="zFit" type="button" title="Encajar todo">Encajar</button>
           <button class="tbtn" id="zBox" type="button" title="Zoom a caja: arrastre un rectángulo (también Mayús + arrastrar)">Caja</button>
-          <button class="tbtn" id="zPrec" type="button" title="Cursor de precisión: arrastre para leer X y Z del programa. Un toque corto sigue seleccionando el tramo; el pellizco hace zoom." aria-label="Precisión">🎯 <span class="lbl-d">Precisión</span></button>
+          <button class="tbtn" id="zPrec" type="button" title="Punto Fino (cursor de precisión): arrastre para leer X y Z. Toque un punto y luego otro para insertar una línea G00/G01/G02/G03 entre ellos. El pellizco hace zoom." aria-label="Punto Fino">🎯 <span class="lbl-d">Punto fino</span></button>
           <button class="tbtn" id="zSnap" type="button" title="Imán: el cursor se pega al punto de trayectoria más cercano." aria-label="Imán">🧲</button>
           <button class="tbtn" id="zRoller" type="button" title="Zoom al rodillo activo">Rodillo</button>
           <button class="tbtn" id="zFlange" type="button" title="Zoom a la pestaña (T0205)">Pestaña</button>
@@ -1505,7 +1547,35 @@
           <div class="ro-head" id="roHead">Lectura ▾</div>
           <div class="readout" id="readout"></div>
         </div>
-        <button type="button" class="prec-exit" id="precExit" hidden>✕ salir de Precisión</button>
+        <button type="button" class="prec-exit" id="precExit" hidden>✕ salir de Punto fino</button>
+        <div class="pf-panel" id="pfPanel" hidden>
+          <div class="pf-head">
+            <div class="pf-title" id="pfTitle">Punto Fino: toque el Punto 1</div>
+            <button type="button" class="pf-ico pf-clear" id="pfClear" hidden title="Borrar Punto 1 y Punto 2 para elegir otros">↺ Puntos</button>
+            <button type="button" class="pf-ico" id="pfToggle" hidden aria-label="Plegar o desplegar" title="Plegar o desplegar">▾</button>
+            <button type="button" class="pf-ico" id="pfOff" aria-label="Desactivar Punto Fino" title="Desactivar Punto Fino (quita cursor, puntos y panel)">✕</button>
+          </div>
+          <div class="pf-form" id="pfForm" hidden>
+            <div class="pf-row">
+              <button type="button" class="pf-g" id="pfG0" aria-pressed="false" title="Rápido">G00</button>
+              <button type="button" class="pf-g on" id="pfG1" aria-pressed="true" title="Línea recta">G01</button>
+              <button type="button" class="pf-g" id="pfG2" aria-pressed="false" title="Arco horario">G02</button>
+              <button type="button" class="pf-g" id="pfG3" aria-pressed="false" title="Arco antihorario">G03</button>
+              <label class="pf-in" id="pfRWrap" hidden>R<input id="pfR" type="text" inputmode="decimal" autocomplete="off" aria-label="Radio R"></label>
+              <label class="pf-chk" id="pfMajorWrap" hidden title="Arco de más de 180° (R negativo)"><input type="checkbox" id="pfMajor">&gt;180°</label>
+              <label class="pf-in">F<input id="pfF" type="text" inputmode="decimal" autocomplete="off" placeholder="—" aria-label="Avance F"></label>
+            </div>
+            <div class="pf-row">
+              <select class="pf-where" id="pfWhere" aria-label="Dónde insertar">
+                <option value="auto">Después del tramo que termina en P1</option>
+                <option value="sel">Después de la línea seleccionada</option>
+                <option value="end">Al final (antes de M05/M99/M30)</option>
+              </select>
+              <button type="button" class="btn primary pf-ins" id="pfInsert">➕ Insertar línea</button>
+            </div>
+            <div class="pf-preview" id="pfPreview"></div>
+          </div>
+        </div>
         <div class="overlay-hint" id="dropHint">Suelte el archivo .NCD para simularlo</div>
       </div>
       <div class="controls" id="controls">
@@ -3913,6 +3983,7 @@ function showRestoreBanner(saved) {
 function openProgram(text, name, preloaded) {
   if (DUAL && !dualLoading) return dualOpen(text, name, preloaded);
   selLine = 0; selBlocks = []; selNoMove = false; selSource = null; selPos = null; selMid = null; precCursor = null;
+  if (typeof pfPts !== "undefined") { pfPts = []; pfRTouched = false; }
   previewSim = null;
   original = String(text).replace(/\r\n?/g, "\n");
   originalName = name || "programa.NCD";
@@ -4549,6 +4620,7 @@ function draw() {
   }
   drawAxes(g);
   drawPrecisionOverlay();
+  drawPfOverlay();
 }
 function redraw() {
   if (DUAL) dualSyncTimes();
@@ -4732,7 +4804,7 @@ function finishPointer(ev) {
 }
 function schedulePlotTap(x, y, pointerType, prec) {
   const touch = pointerType === "touch" || isMobileLayout();
-  if (touch) {
+  if (touch && !precMode) {
     const now = performance.now();
     if (lastTap && now - lastTap.t < 320 && Math.hypot(x - lastTap.x, y - lastTap.y) < 36) {
       if (tapTimer) { clearTimeout(tapTimer); tapTimer = 0; }
@@ -4749,6 +4821,13 @@ function schedulePlotTap(x, y, pointerType, prec) {
   draw();
 }
 function handlePlotTap(x, y, prec) {
+  if (precMode) {
+    // Punto Fino: cada toque marca un punto (Punto 1, luego Punto 2).
+    // El cursor ya quedó puesto en pointerup con el tipo de puntero real (en mouse no hay lupa).
+    if (!precCursor) setPrecFromPointer(x, y, prec ? "touch" : "mouse");
+    pfMarkPoint();
+    return;
+  }
   const hit = nearestBlockAt(x, y) || (DUAL && nearestOtherHeadAt(x, y));
   if (hit) { pick(x, y); return; }
   if (prec || precMode) { setPrecFromPointer(x, y, prec ? "touch" : "mouse"); updateCursorInfo(); draw(); return; }
@@ -4846,7 +4925,9 @@ function setPrecMode(on, opts) {
   const ex = $("precExit");
   if (ex) { ex.hidden = !precMode; ex.classList.toggle("show", precMode); }
   if (precMode && boxTool) setBoxTool(false);
-  if (!precMode) { /* keep last cursor so Julio can still insert */ }
+  // Al desactivar se quita todo lo de Punto Fino: cursor, cruz, Punto 1/Punto 2 y panel.
+  if (!precMode) pfClearAll();
+  updatePfPanel();
   saveUi({ precMode: precMode });
   if (!opts.silent) { updateCursorInfo(); draw(); }
 }
@@ -4910,6 +4991,287 @@ function drawPrecisionOverlay() {
   }
   ctx.restore();
 }
+
+/* ---------- Punto Fino: dos puntos → insertar línea NC (G00/G01/G02/G03) ---------- */
+let pfPts = [];          // [{z, x, snapped, line}] Punto 1 y Punto 2
+let pfG = 1;             // tipo de movimiento elegido
+let pfRTouched = false;  // el usuario escribió R a mano
+let pfOpen = true;       // panel desplegado
+const PF_TOL = 0.02;     // mm: Punto 1 coincide con el final de un tramo
+function pfBlocks() {
+  const s = (typeof previewSim !== "undefined" && previewSim && previewSim.blocks) ? previewSim : sim;
+  return (s && s.blocks) ? s.blocks : [];
+}
+function pfSoftSnap(z, x, sx, sy) {
+  // Solo extremos (inicio/fin) de tramo, en un radio corto en pantalla, para no "robar" puntos libres cercanos.
+  const lim = (isMobileLayout() || isCoarsePointer()) ? 10 : 8;
+  let best = null;
+  pfBlocks().forEach(b => {
+    const pts = b.points || [];
+    if (pts.length < 2) return;
+    [pts[0], pts[pts.length - 1]].forEach((q, i) => {
+      const px = (DUAL && q[1] < 0) ? -q[1] : q[1];
+      const sp = programToScreen(q[0], px);
+      const d = Math.hypot(sx - sp[0], sy - sp[1]);
+      if (d <= lim && (!best || d < best.d)) best = { d: d, z: q[0], x: px, line: b.line, kind: i ? "fin" : "inicio" };
+    });
+  });
+  return best;
+}
+function pfRound(v) { return Math.round(v * 1000) / 1000; }
+function pfChord() {
+  if (pfPts.length < 2) return 0;
+  return distMm(pfPts[0].z, pfPts[0].x, pfPts[1].z, pfPts[1].x);
+}
+function pfDefaultR() { return pfRound(pfChord()); }   // válido: R ≥ cuerda/2
+function pfNum(id) {
+  const el = $(id);
+  if (!el) return null;
+  const t = String(el.value || "").trim().replace(",", ".");
+  if (!t) return null;
+  const v = parseFloat(t);
+  return isFinite(v) ? v : NaN;
+}
+function pfResetPoints() {
+  pfPts = [];
+  pfRTouched = false;
+  pfOpen = true;
+  const r = $("pfR"); if (r) r.value = "";
+  const mj = $("pfMajor"); if (mj) mj.checked = false;
+  updatePfPanel();
+  draw();
+}
+function pfClearAll() {
+  pfPts = [];
+  pfRTouched = false;
+  pfOpen = true;
+  precCursor = null;
+  const r = $("pfR"); if (r) r.value = "";
+  const mj = $("pfMajor"); if (mj) mj.checked = false;
+  if (tapTimer) { clearTimeout(tapTimer); tapTimer = 0; }
+  lastTap = null;
+  updatePfPanel();
+}
+function pfMarkPoint() {
+  if (!precMode || !precCursor) return;
+  let z = precCursor.z, x = precCursor.x, snapped = !!precCursor.snapped, line = precCursor.snapLine || 0;
+  if (!snapped) {
+    // Imán suave: si el cursor cae cerca de un punto de la trayectoria (inicio, fin o medio), se pega a él.
+    const p = programToScreen(z, x);
+    const s = pfSoftSnap(z, x, p[0], p[1]);
+    if (s) { z = s.z; x = s.x; snapped = true; line = s.line || 0; }
+  }
+  z = pfRound(z); x = pfRound(x);
+  if (DUAL && x < 0) x = -x;
+  const pt = { z: z, x: x, snapped: snapped, line: line };
+  if (pfPts.length >= 2) pfPts = [pt];
+  else if (pfPts.length === 1 && distMm(pfPts[0].z, pfPts[0].x, z, x) < 0.0005) { toast("El Punto 2 es igual al Punto 1. Toque otro punto."); return; }
+  else pfPts.push(pt);
+  if (pfPts.length === 2) {
+    pfOpen = true;
+    const r = $("pfR");
+    if (r && !pfRTouched) r.value = String(pfDefaultR());
+  }
+  updatePfPanel();
+  draw();
+}
+function pfLineForPoint1() {
+  // Último tramo (en orden de programa) cuyo final coincide con Punto 1.
+  if (!pfPts.length) return null;
+  const p1 = pfPts[0];
+  let found = null, best = null;
+  pfBlocks().forEach(b => {
+    if (b.end_x == null || b.end_z == null || !b.points || b.points.length < 2) return;
+    const d = distMm(p1.z, p1.x, b.end_z, Math.abs(b.end_x));
+    if (!best || d < best.d - 1e-9) best = { d: d, line: b.line };
+    if (d <= PF_TOL) found = { d: d, line: b.line };
+  });
+  if (found) return { line: found.line, match: true, d: found.d };
+  if (best) return { line: best.line, match: false, d: best.d };
+  return null;
+}
+function pfEndBefore(idx) {
+  // Posición de la herramienta justo antes de insertar en el índice idx (0-based).
+  // Los bloques siguen el orden de ejecución (las subrutinas llamadas vuelven a líneas anteriores),
+  // así que se toma la línea más alta <= idx, y si se repite, su última ejecución.
+  let b = null;
+  pfBlocks().forEach(q => {
+    if (q.line <= idx && q.end_x != null && q.end_z != null && (!b || q.line >= b.line)) b = q;
+  });
+  if (!b) return null;
+  return { z: b.end_z, x: Math.abs(b.end_x), line: b.line };
+}
+function pfLastInsertIndex(lines) {
+  // Al final: antes de M02/M30/M99/M05/% que cierran el programa.
+  let i = lines.length;
+  while (i > 0 && !lines[i - 1].trim()) i--;
+  while (i > 0) {
+    const t = lines[i - 1].replace(/\([^)]*\)/g, "").trim().toUpperCase();
+    if (!t || t === "%" || /^\/?\s*(N\d+\s*)?M(02|2|30|99|05|5)\b/.test(t)) { i--; continue; }
+    break;
+  }
+  return i;
+}
+function pfPlan() {
+  if (pfPts.length < 2) return null;
+  const lines = ed.value.split("\n");
+  const where = ($("pfWhere") && $("pfWhere").value) || "auto";
+  let idx, ref = "";
+  if (where === "end") { idx = pfLastInsertIndex(lines); ref = "al final"; }
+  else if (where === "sel" && selLine) { idx = nextLineAfter(selLine); ref = "después de L" + selLine; }
+  else {
+    const hit = pfLineForPoint1();
+    if (hit && hit.match) { idx = nextLineAfter(hit.line); ref = "después de L" + hit.line + " (termina en P1)"; }
+    else if (selLine) { idx = nextLineAfter(selLine); ref = "después de L" + selLine; }
+    else if (hit) { idx = nextLineAfter(hit.line); ref = "después de L" + hit.line; }
+    else { idx = pfLastInsertIndex(lines); ref = "al final"; }
+  }
+  idx = Math.max(0, Math.min(lines.length, idx));
+  const style = detectNumStyle(lines[Math.max(0, idx - 1)] || lines[0] || "X0. Z0.");
+  const p1 = pfPts[0], p2 = pfPts[1];
+  const prev = pfEndBefore(idx);
+  const needApproach = !prev || distMm(prev.z, prev.x, p1.z, p1.x) > PF_TOL;
+  const f = pfNum("pfF");
+  const out = [];
+  if (needApproach) out.push("G00 " + axisTok("X", p1.x, style) + " " + axisTok("Z", p1.z, style));
+  let s = "G0" + pfG + " " + axisTok("X", p2.x, style) + " " + axisTok("Z", p2.z, style);
+  let err = "";
+  if (pfG === 2 || pfG === 3) {
+    let rr = pfNum("pfR");
+    if (rr == null) rr = pfDefaultR();
+    const half = pfChord() / 2;
+    if (!isFinite(rr) || Math.abs(rr) < 1e-9) err = "R no válido";
+    else if (Math.abs(rr) < half - 1e-6) err = "R debe ser al menos " + pfRound(half) + " (la mitad de la distancia)";
+    else s += " " + axisTok("R", rr, style);
+  }
+  if (f != null) {
+    if (!isFinite(f) || f <= 0) err = err || "F no válido";
+    else s += " F" + formatNcVal(f, style);
+  }
+  out.push(s);
+  return { idx: idx, ref: ref, lines: out, approach: needApproach, prev: prev, error: err };
+}
+function pfInsert() {
+  const plan = pfPlan();
+  if (!plan) { toast("Toque dos puntos en la gráfica."); return false; }
+  if (plan.error) { toast(plan.error); return false; }
+  const lines = ed.value.split("\n");
+  lines.splice(plan.idx, 0, ...plan.lines);
+  setEditorText(lines.join("\n"), true);
+  selectLine(plan.idx + plan.lines.length, { source: "plot", revealEditor: false, focus: false, scrollEditor: true });
+  toast("Insertado " + plan.lines.join(" / ") + " " + plan.ref + (DUAL ? (" · " + HEAD_LABELS[active]) : ""));
+  pfPts = [];
+  pfRTouched = false;
+  const r = $("pfR"); if (r) r.value = "";
+  const mj = $("pfMajor"); if (mj) mj.checked = false;
+  updatePfPanel();
+  draw();
+  return { ok: true, inserted: plan.lines, at: plan.idx + 1 };
+}
+function updatePfPanel() {
+  const el = $("pfPanel");
+  if (!el) return;
+  const show = !!(precMode && !hidePlotOverlays());
+  el.hidden = !show;
+  el.classList.toggle("show", show);
+  const dock = $("selDock");
+  if (dock) dock.classList.toggle("pf-hide", show && isMobileLayout());
+  if (!show) return;
+  const n = pfPts.length;
+  el.classList.toggle("two", n === 2);
+  el.classList.toggle("collapsed", n === 2 && !pfOpen);
+  const t = $("pfTitle");
+  if (t) {
+    if (n === 0) t.textContent = "Punto Fino: toque el Punto 1" + (DUAL ? (" · " + HEAD_SHORT[active]) : "");
+    else if (n === 1) t.textContent = "P1 " + formatXZ(pfPts[0].x, pfPts[0].z, 2) + " · toque el Punto 2";
+    else t.textContent = "P1 " + formatXZ(pfPts[0].x, pfPts[0].z, 2) + " → P2 " + formatXZ(pfPts[1].x, pfPts[1].z, 2);
+  }
+  const form = $("pfForm");
+  if (form) form.hidden = n !== 2;
+  const clr = $("pfClear");
+  if (clr) clr.hidden = n === 0;
+  const tg = $("pfToggle");
+  if (tg) { tg.hidden = n !== 2; tg.textContent = pfOpen ? "▾" : "▴"; }
+  const arc = pfG === 2 || pfG === 3;
+  if ($("pfRWrap")) $("pfRWrap").hidden = !arc;
+  if ($("pfMajorWrap")) $("pfMajorWrap").hidden = !arc;
+  [0, 1, 2, 3].forEach(g => { const b = $("pfG" + g); if (b) { b.classList.toggle("on", pfG === g); b.setAttribute("aria-pressed", pfG === g ? "true" : "false"); } });
+  const pv = $("pfPreview");
+  if (pv) {
+    const plan = n === 2 ? pfPlan() : null;
+    if (plan) {
+      pv.textContent = plan.error ? plan.error : (plan.lines.join(" ⏎ ") + "  · " + plan.ref + (plan.approach ? " (agrega G00 a P1)" : ""));
+      pv.classList.toggle("err", !!plan.error);
+    } else pv.textContent = "";
+  }
+}
+function drawPfOverlay() {
+  if (!precMode || !pfPts.length) return;
+  ctx.save();
+  const cols = ["#fbbf24", "#f472b6"];
+  if (pfPts.length === 2) {
+    const a = pfPts[0], b = pfPts[1];
+    ctx.strokeStyle = "#fb923c"; ctx.lineWidth = 2.5; ctx.setLineDash([7, 4]);
+    ctx.beginPath();
+    let geo = null;
+    if (pfG === 2 || pfG === 3) {
+      let rr = pfNum("pfR");
+      if (rr == null || !isFinite(rr)) rr = pfDefaultR();
+      geo = arcGeometry(a.z, a.x, b.z, b.x, rr, pfG === 2);
+    }
+    if (geo) {
+      const steps = Math.max(12, Math.ceil(Math.abs(geo.da) / (Math.PI / 48)));
+      for (let i = 0; i <= steps; i++) {
+        const ang = geo.a0 + geo.da * i / steps;
+        const z = geo.cz + geo.radius * Math.cos(ang), rx = geo.cx + geo.radius * Math.sin(ang);
+        const p = programToScreen(z, 2 * rx);
+        if (i === 0) ctx.moveTo(p[0], p[1]); else ctx.lineTo(p[0], p[1]);
+      }
+    } else {
+      const p0 = programToScreen(a.z, a.x), p1 = programToScreen(b.z, b.x);
+      ctx.moveTo(p0[0], p0[1]); ctx.lineTo(p1[0], p1[1]);
+    }
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+  pfPts.forEach((pt, i) => {
+    const p = programToScreen(pt.z, pt.x);
+    ctx.strokeStyle = cols[i]; ctx.fillStyle = cols[i]; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.arc(p[0], p[1], 8, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(p[0], p[1], 2.5, 0, Math.PI * 2); ctx.fill();
+    drawPlotLabel(p[0] + 12, p[1] + (i ? 24 : -18), "P" + (i + 1) + " " + formatXZ(pt.x, pt.z, 2) + (pt.snapped ? " 🧲" : ""), cols[i]);
+  });
+  ctx.restore();
+}
+function pfSetupUi() {
+  if (!$("pfPanel")) return;
+  [0, 1, 2, 3].forEach(g => { const b = $("pfG" + g); if (b) b.addEventListener("click", ev => {
+    ev.stopPropagation(); pfG = g;
+    if (g === 2 || g === 3) { const r = $("pfR"); if (r && !pfRTouched && pfPts.length === 2) r.value = String(pfDefaultR()); }
+    updatePfPanel(); draw();
+  }); });
+  const r = $("pfR");
+  if (r) r.addEventListener("input", () => {
+    pfRTouched = String(r.value).trim() !== "";
+    const mj = $("pfMajor"); if (mj) { const v = pfNum("pfR"); mj.checked = !!(v != null && v < 0); }
+    updatePfPanel(); draw();
+  });
+  const mj = $("pfMajor");
+  if (mj) mj.addEventListener("change", () => {
+    const rr = pfNum("pfR");
+    const v = (rr == null || !isFinite(rr)) ? pfDefaultR() : Math.abs(rr);
+    if (r) { r.value = String(mj.checked ? -v : v); pfRTouched = true; }
+    updatePfPanel(); draw();
+  });
+  if ($("pfF")) $("pfF").addEventListener("input", () => updatePfPanel());
+  if ($("pfWhere")) $("pfWhere").addEventListener("change", () => updatePfPanel());
+  if ($("pfInsert")) $("pfInsert").addEventListener("click", ev => { ev.stopPropagation(); pfInsert(); });
+  if ($("pfClear")) $("pfClear").addEventListener("click", ev => { ev.stopPropagation(); pfResetPoints(); });
+  if ($("pfToggle")) $("pfToggle").addEventListener("click", ev => { ev.stopPropagation(); pfOpen = !pfOpen; updatePfPanel(); });
+  if ($("pfOff")) $("pfOff").addEventListener("click", ev => { ev.stopPropagation(); setPrecMode(false); });
+  ["pfR", "pfF"].forEach(id => { const e = $(id); if (e) ["pointerdown", "keydown"].forEach(t => e.addEventListener(t, ev => ev.stopPropagation())); });
+}
+
 function nextLineAfter(line) {
   const n = (ed && ed.value ? ed.value.split("\n").length : 0);
   if (!line) return Math.max(0, n);
@@ -5143,6 +5505,7 @@ function setMobTab(name) {
   const prev = app.dataset.mobTab || "plot";
   app.dataset.mobTab = name;
   app.classList.remove("mob-plot", "mob-editor", "mob-lint", "mob-data");
+  if (typeof updatePfPanel === "function") setTimeout(updatePfPanel, 0);
   app.classList.add("mob-" + name);
   document.querySelectorAll(".mob-tab").forEach(t => {
     const on = t.dataset.mob === name;
@@ -5420,6 +5783,7 @@ document.addEventListener("click", ev => {
 if ($("selExpand")) $("selExpand").addEventListener("click", ev => { ev.stopPropagation(); toggleSelMore(); });
 if ($("selClose")) $("selClose").addEventListener("click", ev => { ev.stopPropagation(); dismissSelDock(); });
 if ($("precExit")) $("precExit").addEventListener("click", ev => { ev.stopPropagation(); setPrecMode(false); });
+pfSetupUi();
 if ($("prefsClose")) $("prefsClose").addEventListener("click", closePrefs);
 if ($("prefsSheet")) $("prefsSheet").addEventListener("click", ev => { if (ev.target === $("prefsSheet")) closePrefs(); });
 if ($("btnResetColors")) $("btnResetColors").addEventListener("click", () => resetGColors());
@@ -6363,6 +6727,7 @@ function restoreHead(st) {
   findings = st.findings || []; diffInfo = st.diffInfo || diffInfo;
   selLine = st.selLine; selBlocks = st.selBlocks || []; selNoMove = st.selNoMove; selSource = st.selSource; selPos = st.selPos; selMid = st.selMid || null;
   precCursor = null;
+  if (typeof pfPts !== "undefined") { pfPts = []; pfRTouched = false; }
   autosaveState = st.autosaveState || "—";
   return st;
 }
@@ -7121,6 +7486,11 @@ window.__vf = {
   setPrecFromPointer: setPrecFromPointer,
   insertMidpoint: insertMidpoint,
   insertG01AtCursor: insertG01AtCursor,
+  pf: {
+    pts: function () { return pfPts.map(p => ({ z: p.z, x: p.x, snapped: p.snapped })); },
+    plan: pfPlan, insert: pfInsert, reset: pfResetPoints, g: function () { return pfG; },
+    panel: function () { const e = $("pfPanel"); return { hidden: !e || e.hidden, show: !!(e && e.classList.contains("show")), text: ($("pfTitle") || {}).textContent, preview: ($("pfPreview") || {}).textContent }; }
+  },
   copyPrecXZ: copyPrecXZ,
   precInfo: function () {
     return {

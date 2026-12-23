@@ -1,0 +1,9 @@
+{
+  "version": "e1cc1bd45193",
+  "commit": "453c24cd29cb22c2c06a31bda1074ac5e94f558f",
+  "date": "2026-12-17T14:24:56-05:00",
+  "date_label": "17 dic 2026, 14:24 (hora de Indianapolis, UTC-5)",
+  "summary": "Botón 🔌 Máquina: enviar y recibir programas .NCD por el cable serie desde Chrome o Edge en la computadora, con el mismo protocolo que VF_CNC (9600 E 7 2, RTS/CTS, ENQ/ACK).",
+  "heads": 2,
+  "has_dual": true
+}
