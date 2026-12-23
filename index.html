@@ -4897,13 +4897,15 @@ function nearestSegmentInfo(z, x) {
 }
 function setPrecFromPointer(px, py, pointerType) {
   const touch = pointerType === "touch" || (pointerType !== "mouse" && isCoarsePointer());
+  // El cursor queda justo donde se toca o se hace clic (antes en touch se subía PREC_LOUPE = 72 px
+  // y en el teléfono el punto caía fuera de la trayectoria).
   let ax = px, ay = py;
-  if (touch) ay = py - PREC_LOUPE;
   ax = Math.max(PAD_L, Math.min(cw() - 1, ax));
   ay = Math.max(0, Math.min(Math.max(0, chh() - PAD_B - 1), ay));
   let pr = screenToProgram(ax, ay);
   let snapped = null;
   if (snapOn) snapped = nearestPathSnap(pr.z, pr.x, ax, ay);
+  else if (touch) snapped = pfTouchSnap(ax, ay);
   if (snapped) pr = { z: snapped.z, x: snapped.x };
   const near = nearestSegmentInfo(pr.z, pr.x);
   const sc = programToScreen(pr.z, pr.x);
@@ -5016,6 +5018,55 @@ function pfSoftSnap(z, x, sx, sy) {
     });
   });
   return best;
+}
+const PF_TOUCH_SNAP_PX = 22;   // imán del dedo: extremos primero, luego cualquier punto de la trayectoria
+function pfTouchSnap(sx, sy) {
+  const blocks = pfBlocks();
+  let bestEnd = null, bestPt = null;
+  blocks.forEach(b => {
+    const pts = b.points || [];
+    for (let i = 0; i < pts.length; i++) {
+      const q = pts[i];
+      if (q[0] == null || q[1] == null) continue;
+      const sp = programToScreen(q[0], q[1]);
+      const d = Math.hypot(sx - sp[0], sy - sp[1]);
+      if (d > PF_TOUCH_SNAP_PX) continue;
+      const end = (i === 0 || i === pts.length - 1);
+      const item = { d: d, z: q[0], x: q[1], kind: i === 0 ? "inicio" : (end ? "fin" : "punto"), line: b.line };
+      if (end && (!bestEnd || d < bestEnd.d)) bestEnd = item;
+      if (!bestPt || d < bestPt.d) bestPt = item;
+    }
+    if (pts.length >= 2 && typeof midpointFromBlock === "function" && canSplitMotion(b.g)) {
+      const mid = midpointFromBlock(b);
+      if (mid) {
+        const sp = programToScreen(mid.z, mid.x);
+        const d = Math.hypot(sx - sp[0], sy - sp[1]);
+        if (d <= PF_TOUCH_SNAP_PX && (!bestPt || d < bestPt.d)) bestPt = { d: d, z: mid.z, x: mid.x, kind: "medio", line: b.line };
+      }
+    }
+  });
+  // Un extremo cercano gana salvo que otro punto esté claramente más cerca.
+  let best = bestPt;
+  if (bestEnd && (!bestPt || bestEnd.d <= bestPt.d + 6)) best = bestEnd;
+  // Si no hay punto cercano, pegarse a la línea misma (proyección sobre el tramo) dentro del mismo radio.
+  let bestSeg = null;
+  blocks.forEach(b => {
+    const pts = b.points || [];
+    for (let i = 1; i < pts.length; i++) {
+      const a = programToScreen(pts[i - 1][0], pts[i - 1][1]), c = programToScreen(pts[i][0], pts[i][1]);
+      const vx = c[0] - a[0], vy = c[1] - a[1];
+      const ll = vx * vx + vy * vy;
+      const u = ll < 1e-9 ? 0 : Math.max(0, Math.min(1, ((sx - a[0]) * vx + (sy - a[1]) * vy) / ll));
+      const qx = a[0] + u * vx, qy = a[1] + u * vy;
+      const d = Math.hypot(sx - qx, sy - qy);
+      if (d <= PF_TOUCH_SNAP_PX && (!bestSeg || d < bestSeg.d)) {
+        bestSeg = { d: d, z: pts[i - 1][0] + u * (pts[i][0] - pts[i - 1][0]), x: pts[i - 1][1] + u * (pts[i][1] - pts[i - 1][1]), kind: "tramo", line: b.line };
+      }
+    }
+  });
+  if (!best || (bestSeg && bestSeg.d + 4 < best.d && best.kind !== "inicio" && best.kind !== "fin")) best = bestSeg || best;
+  if (!best) return null;
+  return { z: best.z, x: best.x, kind: best.kind, line: best.line };
 }
 function pfRound(v) { return Math.round(v * 1000) / 1000; }
 function pfChord() {

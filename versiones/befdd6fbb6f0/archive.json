@@ -1,0 +1,9 @@
+{
+  "version": "befdd6fbb6f0",
+  "commit": "007a5d2d4d8384f9099b026e5ef84e17065a5f55",
+  "date": "2026-12-22T19:56:08-05:00",
+  "date_label": "22 dic 2026, 19:56 (hora de Indianapolis, UTC-5)",
+  "summary": "Punto Fino: al desactivarlo se quitan el cursor, la cruz y el panel; tocar un punto y luego otro en la gráfica permite insertar una línea G00, G01, G02 o G03 entre ellos (con R, F y lugar de inserción).",
+  "heads": 2,
+  "has_dual": true
+}

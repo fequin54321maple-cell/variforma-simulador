@@ -1,9 +1,18 @@
 {
   "current": {
-    "version": "befdd6fbb6f0",
-    "summary": "Punto Fino: al desactivarlo se quitan el cursor, la cruz y el panel; tocar un punto y luego otro en la gráfica permite insertar una línea G00, G01, G02 o G03 entre ellos (con R, F y lugar de inserción)."
+    "version": "0623f625afb2",
+    "summary": "Punto Fino en el teléfono: el punto cae justo donde toca el dedo (sin el salto de 72 px hacia arriba) y se imanta a la trayectoria cercana (hasta 22 px). En PC con ratón sigue igual."
   },
   "versions": [
+    {
+      "version": "befdd6fbb6f0",
+      "commit": "007a5d2d4d8384f9099b026e5ef84e17065a5f55",
+      "date": "2026-12-22T19:56:08-05:00",
+      "date_label": "22 dic 2026, 19:56 (hora de Indianapolis, UTC-5)",
+      "summary": "Punto Fino: al desactivarlo se quitan el cursor, la cruz y el panel; tocar un punto y luego otro en la gráfica permite insertar una línea G00, G01, G02 o G03 entre ellos (con R, F y lugar de inserción).",
+      "heads": 2,
+      "has_dual": true
+    },
     {
       "version": "e1cc1bd45193",
       "commit": "453c24cd29cb22c2c06a31bda1074ac5e94f558f",
