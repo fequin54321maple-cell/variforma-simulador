@@ -1,9 +1,18 @@
 {
   "current": {
-    "version": "342364759732",
-    "summary": "Nuevo panel 📐 Plano y Offsets F2 (1 y 2 cabezas): cargar un plano de mandril/rin (PNG/JPG/WebP) solo en el navegador, calibrarlo con 2 puntos y origen Z=0/X=0, y comparar la trayectoria programada con el contacto real usando el radio de nariz R y los offsets F2 de cada herramienta."
+    "version": "ed50ddc5b4ca",
+    "summary": "Vuelve a la versión limpia 0623f625afb2 (Punto Fino en el teléfono) sin el panel 📐 Plano y Offsets F2: el simulador de 1 y 2 cabezas queda como estaba antes de esa actualización. La versión con el panel queda archivada en 342364759732."
   },
   "versions": [
+    {
+      "version": "342364759732",
+      "commit": "f46741d97a1559f7ebb12a5aee9470a321976ab6",
+      "date": "2026-12-23T09:22:11-05:00",
+      "date_label": "23 dic 2026, 09:22 (hora de Indianapolis, UTC-5)",
+      "summary": "Nuevo panel 📐 Plano y Offsets F2 (1 y 2 cabezas): cargar un plano de mandril/rin (PNG/JPG/WebP) solo en el navegador, calibrarlo con 2 puntos y origen Z=0/X=0, y comparar la trayectoria programada con el contacto real usando el radio de nariz R y los offsets F2 de cada herramienta.",
+      "heads": 2,
+      "has_dual": true
+    },
     {
       "version": "0623f625afb2",
       "commit": "318b367dc91ad667b8402e8353a8baaf60d49f14",
